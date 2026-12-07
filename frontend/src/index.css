@@ -73,6 +73,13 @@ body {
   }
 }
 
+
+/* Hide the browser's native dd-mm-yyyy segments while the custom date hint is shown.
+   Keep the native calendar control and reveal the selected date once a value exists. */
+.date-filter-input:not(.has-value)::-webkit-datetime-edit {
+  color: transparent;
+}
+
 @media (max-width: 1023px) {
   main {
     padding-top: 1rem;
