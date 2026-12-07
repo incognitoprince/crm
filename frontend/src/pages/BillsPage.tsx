@@ -1,10 +1,10 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { createBill, getBill, getBills, getCustomers, getDesigns, getOrders, getShops, resolveMediaUrl, updateBill, uploadInvoiceLineImage } from "../services/api";
+import { createBill, getBill, getCustomers, getDesigns, getOrders, getShops, resolveMediaUrl, updateBill, uploadInvoiceLineImage } from "../services/api";
 import { ErrorState } from "../components/ErrorState";
 import { InvoiceHeader } from "../components/InvoiceHeader";
 import { LoadingState } from "../components/LoadingState";
-import type { Customer, Design, Invoice, Order, Shop } from "../types";
+import type { Customer, Design, Order, Shop } from "../types";
 
 const previewAmountWords=(n:number)=>{
   const ones=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
@@ -43,7 +43,6 @@ export function BillsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editingInvoiceId = searchParams.get("edit");
-  const [invoices,setInvoices]=useState<Invoice[]>([]);
   const [customers,setCustomers]=useState<Customer[]>([]);
   const [shops,setShops]=useState<Shop[]>([]);
   const [designs,setDesigns]=useState<Design[]>([]);
@@ -65,15 +64,14 @@ export function BillsPage() {
         const detail=error instanceof Error?error.message:"Unknown request error";
         throw new Error(label+": "+detail);
       };
-      const [b,c,s,d,o,existing]=await Promise.all([
-        getBills().catch(labelFailure("Loading invoice history failed")),
+      const [c,s,d,o,existing]=await Promise.all([
         getCustomers().catch(labelFailure("Loading customers failed")),
         getShops().catch(labelFailure("Loading shops failed")),
         getDesigns().catch(labelFailure("Loading Design Library failed")),
         getOrders().catch(labelFailure("Loading orders failed")),
         editingInvoiceId ? getBill(editingInvoiceId).catch(labelFailure("Loading invoice for editing failed")) : Promise.resolve(null),
       ]);
-      setInvoices(b.data);setCustomers(c.data);setShops(s.data);setDesigns(d.data);setOrders(o.data);
+      setCustomers(c.data);setShops(s.data);setDesigns(d.data);setOrders(o.data);
       if(existing){
         const invoice=existing.data;
         setShopId(invoice.shopId);setCustomerId(invoice.customerId);setInvoiceNo(invoice.invoiceNo);setInvoiceDate(new Date(invoice.issuedAt).toISOString().slice(0,10));setSubject(invoice.subject??"");setModelNo(invoice.modelNo??"");setNotes(invoice.notes??"");
@@ -178,7 +176,7 @@ export function BillsPage() {
   return <div className="mx-auto w-full min-w-0 max-w-[1400px] space-y-4 px-0 sm:space-y-5 sm:px-1">
     <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Invoices</p><h3 className="mt-1 text-2xl font-semibold text-navy-900">{editingInvoiceId?"Edit Invoice":"Bills / Invoices"}</h3><p className="mt-1 text-sm text-slate-600">{editingInvoiceId?"Update any invoice detail, line item, quantity, rate or image.":"Select one order, then enter a separate quantity and rate for each size. Add another item only when billing a different order or garment."}</p></div>
-      <Link to="/orders" className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-navy-900">Back to Orders</Link>
+      <Link to="/bills" className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-navy-900">Back to Invoices</Link>
     </section>
     {error&&<ErrorState message={error}/>}
     <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(420px,.9fr)]">
@@ -298,6 +296,5 @@ export function BillsPage() {
         </div>
       </aside>
     </div>
-    <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5"><h4 className="font-semibold text-navy-900">Invoice history</h4><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[720px] text-sm"><thead><tr className="border-b border-slate-100 text-left text-xs text-slate-500"><th className="pb-3">Invoice</th><th className="pb-3">Shop</th><th className="pb-3">Customer</th><th className="pb-3">Date</th><th className="pb-3 text-right">Total</th></tr></thead><tbody>{invoices.map(inv=><tr key={inv.id} className="border-b border-slate-50 last:border-0"><td className="py-3"><div className="flex items-center gap-3"><Link className="font-medium text-blue-700 hover:underline" to={"/bills/"+inv.id}>{inv.invoiceNo}</Link><Link className="text-xs font-medium text-slate-600 hover:text-blue-700 hover:underline" to={"/bills?edit="+inv.id}>Edit</Link></div></td><td className="py-3">{inv.shop?.name}</td><td className="py-3">{inv.customer?.name}</td><td className="py-3">{new Date(inv.issuedAt).toLocaleDateString()}</td><td className="py-3 text-right font-semibold">{money(inv.totalFils)}</td></tr>)}</tbody></table></div></section>
   </div>;
 }
