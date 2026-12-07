@@ -12,7 +12,7 @@ import { ShopsPage } from "./pages/ShopsPage";
 import { MastersPage } from "./pages/MastersPage";
 import { DesignsPage } from "./pages/DesignsPage";
 import { ProductionPage } from "./pages/ProductionPage";
-import { BillsPage } from "./pages/BillsPage";
+import { BillsRoute } from "./pages/BillsRoute";
 import { BillPage } from "./pages/BillPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -35,7 +35,7 @@ function ProtectedRoutes() {
       <Route path="masters" element={user.role === "INVOICE_CREATOR" ? <Navigate to="/bills" replace /> : <MastersPage />} />
       <Route path="designs" element={user.role === "INVOICE_CREATOR" ? <Navigate to="/bills" replace /> : <DesignsPage />} />
       <Route path="production" element={user.role === "INVOICE_CREATOR" ? <Navigate to="/bills" replace /> : <ProductionPage />} />
-      <Route path="bills" element={(user.role === "ADMIN" || user.role === "INVOICE_CREATOR") ? <BillsPage /> : <Navigate to="/orders" replace />} />
+      <Route path="bills" element={(user.role === "ADMIN" || user.role === "INVOICE_CREATOR") ? <BillsRoute /> : <Navigate to="/orders" replace />} />
       <Route path="bills/:id" element={(user.role === "ADMIN" || user.role === "INVOICE_CREATOR") ? <BillPage /> : <Navigate to="/orders" replace />} />
       <Route path="payments" element={user.role === "ADMIN" ? <PaymentsPage /> : <Navigate to="/orders" replace />} />
       <Route path="users" element={user.role === "ADMIN" ? <UsersPage /> : <Navigate to="/orders" replace />} />
