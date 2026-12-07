@@ -75,8 +75,8 @@ export function InvoiceListingPage() {
   function exportCsv() {
     const headers = ["Invoice No", "Shop", "Customer", "Order", "Invoice Date", "Invoice Total (KWD)", "Paid (KWD)", "Balance (KWD)", "Payment Status"];
     const values = filtered.map(row => [row.invoice.invoiceNo, row.invoice.shop?.name ?? "", row.invoice.customer?.name ?? "", row.orderNo, dateLabel(row.invoice.issuedAt), (row.invoice.totalFils / 1000).toFixed(3), (row.paid / 1000).toFixed(3), (row.balance / 1000).toFixed(3), row.paymentState]);
-    const csv = [headers, ...values].map(line => line.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
-    const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const csv = [headers, ...values].map(line => line.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "tailoring-invoices.csv";
