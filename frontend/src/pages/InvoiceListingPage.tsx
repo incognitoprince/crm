@@ -86,11 +86,11 @@ export function InvoiceListingPage() {
 
   if (loading) return <LoadingState label="Loading invoices…" />;
 
-  const cards = [
-    { label: "Total invoices", value: totals.count, detail: "All recorded invoices", icon: "▤", accent: "text-slate-700", tone: "bg-slate-100" },
-    { label: "Paid", value: totals.paid, detail: "Fully settled", icon: "✓", accent: "text-emerald-700", tone: "bg-emerald-50" },
-    { label: "Partially paid", value: totals.partial, detail: "Payment received", icon: "◐", accent: "text-amber-700", tone: "bg-amber-50" },
-    { label: "Unpaid", value: totals.unpaid, detail: "Awaiting payment", icon: "○", accent: "text-rose-700", tone: "bg-rose-50" },
+  const cards: { label: string; value: number; detail: string; icon: string; accent: string; tone: string; filter: string }[] = [
+    { label: "Total invoices", value: totals.count, detail: "All recorded invoices", icon: "▤", accent: "text-slate-700", tone: "bg-slate-100", filter: "ALL" },
+    { label: "Paid", value: totals.paid, detail: "Fully settled", icon: "✓", accent: "text-emerald-700", tone: "bg-emerald-50", filter: "PAID" },
+    { label: "Partially paid", value: totals.partial, detail: "Payment received", icon: "◐", accent: "text-amber-700", tone: "bg-amber-50", filter: "PARTIAL" },
+    { label: "Unpaid", value: totals.unpaid, detail: "Awaiting payment", icon: "○", accent: "text-rose-700", tone: "bg-rose-50", filter: "UNPAID" },
   ];
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6 pb-8">
@@ -108,13 +108,16 @@ export function InvoiceListingPage() {
     {error && <ErrorState message={error} />}
 
     <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {cards.map(card => <article key={card.label} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,.035)] sm:p-5">
-        <div className="flex items-start justify-between">
-          <div><p className="text-sm font-medium text-slate-500">{card.label}</p><p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">{card.value}</p></div>
-          <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-semibold ${card.tone} ${card.accent}`}>{card.icon}</span>
-        </div>
-        <p className="mt-3 text-xs text-slate-400">{card.detail}</p>
-      </article>)}
+      {cards.map(card => {
+        const selected = status === card.filter;
+        return <button key={card.label} type="button" aria-pressed={selected} onClick={() => setStatus(card.filter)} className={`group w-full cursor-pointer rounded-2xl border bg-white p-4 text-left shadow-[0_2px_12px_rgba(15,23,42,.035)] transition duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 sm:p-5 ${selected ? "border-teal-600 ring-2 ring-teal-600/15" : "border-slate-200/80"}`}>
+          <div className="flex items-start justify-between">
+            <div><p className="text-sm font-medium text-slate-500">{card.label}</p><p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">{card.value}</p></div>
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-semibold ${card.tone} ${card.accent}`}>{card.icon}</span>
+          </div>
+          <p className="mt-3 text-xs text-slate-400">{card.detail}</p>
+        </button>;
+      })}
     </section>
 
     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_24px_rgba(15,23,42,.045)]">
