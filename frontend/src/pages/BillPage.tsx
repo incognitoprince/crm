@@ -1,152 +1,262 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 import { Link, useParams } from "react-router-dom";
-import { getBill } from "../services/api";
+import { getBill, resolveMediaUrl } from "../services/api";
 import { ErrorState } from "../components/ErrorState";
+import { InvoiceHeader } from "../components/InvoiceHeader";
 import { LoadingState } from "../components/LoadingState";
 import type { Invoice } from "../types";
 
-const money = (fils: number) => "KWD " + (fils / 1000).toFixed(3);
-const date = (value: string) => new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const date=(v:string)=>new Date(v).toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"});
+const INVOICE_CAPTURE_WIDTH = 794; // A4 width at 96 CSS DPI.
 
-export function BillPage() {
-  const { id } = useParams();
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [error, setError] = useState("");
+function words(n:number){
+  const ones=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+  const tens=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  const under100=(x:number)=>x<20?ones[x]:tens[Math.floor(x/10)]+(x%10?" "+ones[x%10]:"");
+  const under1000=(x:number)=>x<100?under100(x):(ones[Math.floor(x/100)]+" hundred"+(x%100?" "+under100(x%100):""));
+  if(n===0)return "Zero";
+  const dinars=Math.floor(n/1000), fils=n%1000; let out="";
+  if(dinars>=1000000)out+=under1000(Math.floor(dinars/1000000))+" million ";
+  if(dinars%1000000>=1000)out+=under1000(Math.floor((dinars%1000000)/1000))+" thousand ";
+  if(dinars%1000)out+=under1000(dinars%1000)+" ";
+  out+="Kuwaiti Dinar"; if(fils)out+=" and "+String(fils).padStart(3,"0")+" Fils";
+  return out.trim()+" only";
+}
 
-  useEffect(() => {
-    if (!id) return;
-    getBill(id).then(result => setInvoice(result.data)).catch(e => setError(e instanceof Error ? e.message : "Unable to load invoice"));
-  }, [id]);
+export function BillPage(){
+ const {id}=useParams(); const [invoice,setInvoice]=useState<Invoice|null>(null); const [error,setError]=useState(""); const [busy,setBusy]=useState(false); const invoiceRef=useRef<HTMLElement|null>(null);
 
-  if (error) return <ErrorState message={error} />;
-  if (!invoice) return <LoadingState label="Loading invoice…" />;
+ async function createInvoiceCanvas(){
+   if(!invoiceRef.current)throw new Error("Invoice is not ready");
+   await document.fonts?.ready;
 
-  const order = invoice.order;
-  const balance = Math.max(0, order.totalAmountFils - order.paidAmountFils);
-  const shop = order.shop;
-  const customer = order.customer;
+   // Render a dedicated A4-width copy for downloads. This prevents the
+   // mobile viewport/overflow container from clipping the right side of
+   // the invoice when html2canvas captures it.
+   const source=invoiceRef.current;
+   const clone=source.cloneNode(true) as HTMLElement;
+   clone.style.width=`${INVOICE_CAPTURE_WIDTH}px`;
+   clone.style.minWidth=`${INVOICE_CAPTURE_WIDTH}px`;
+   clone.style.maxWidth=`${INVOICE_CAPTURE_WIDTH}px`;
+   clone.style.boxSizing="border-box";
+   clone.style.position="absolute";
+   clone.style.left="-100000px";
+   clone.style.top="0";
+   clone.style.margin="0";
+   clone.style.overflow="visible";
+   clone.style.backgroundColor="#ffffff";
 
-  return <div className="mx-auto max-w-[1400px] space-y-5">
-    <header className="flex flex-col gap-4 print:hidden lg:flex-row lg:items-end lg:justify-between">
-      <div>
-        <Link to="/bills" className="text-sm font-medium text-blue-700 hover:underline">← Back to Bills</Link>
-        <p className="mt-4 text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Finance</p>
-        <h3 className="mt-1 text-3xl font-semibold tracking-tight text-navy-900">Invoice</h3>
-        <p className="mt-1 text-sm text-slate-600">Review the customer and order details before printing the invoice.</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => window.print()} className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-navy-900 shadow-sm hover:bg-slate-50">Print preview</button>
-        <button type="button" onClick={() => window.print()} className="rounded-lg bg-navy-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-navy-800">Print invoice</button>
-      </div>
-    </header>
+   const tableWrap=clone.querySelector<HTMLElement>("[data-invoice-table-wrap]");
+   if(tableWrap){
+     tableWrap.style.overflow="visible";
+     tableWrap.style.width="100%";
+   }
 
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(560px,0.95fr)] print:block">
-      <div className="space-y-5 print:hidden">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-lg text-blue-700">●</div>
-            <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Invoice details</p><h4 className="font-semibold text-navy-900">Customer & Order Information</h4></div>
-          </div>
-          <div className="mt-5 grid gap-5 md:grid-cols-2">
-            <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-xs text-slate-500">Customer</p>
-              <p className="mt-1 text-base font-semibold text-navy-900">{customer.name}</p>
-              <p className="mt-1 text-sm text-slate-600">{customer.phone}</p>
-              {customer.email && <p className="text-sm text-slate-600">{customer.email}</p>}
-              {customer.address && <p className="mt-2 text-xs leading-5 text-slate-500">{customer.address}</p>}
-            </div>
-            <div className="space-y-3">
-              <div><p className="text-xs text-slate-500">Invoice number</p><p className="mt-1 font-medium text-slate-800">{invoice.invoiceNo}</p></div>
-              <div><p className="text-xs text-slate-500">Invoice date</p><p className="mt-1 font-medium text-slate-800">{date(invoice.issuedAt)}</p></div>
-              <div><p className="text-xs text-slate-500">Order</p><Link to={"/orders/" + order.id} className="mt-1 inline-block font-medium text-blue-700 hover:underline">{order.orderNo}</Link></div>
-              <div><p className="text-xs text-slate-500">Delivery date</p><p className="mt-1 font-medium text-slate-800">{order.deliveryDate ? date(order.deliveryDate) : "Not scheduled"}</p></div>
-            </div>
-          </div>
-        </section>
+   const table=clone.querySelector<HTMLTableElement>("[data-invoice-table]");
+   if(table){
+     table.style.width="100%";
+     table.style.minWidth="0";
+     table.style.maxWidth="100%";
+     table.style.tableLayout="fixed";
+     table.style.borderCollapse="collapse";
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Items / Services</p><h4 className="font-semibold text-navy-900">Order summary</h4></div>
-            <span className="rounded-md bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">{order.quantity} piece{order.quantity === 1 ? "" : "s"}</span>
-          </div>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead><tr className="border-b border-slate-100 text-left text-xs text-slate-500"><th className="pb-3">#</th><th className="pb-3">Description</th><th className="pb-3 text-center">Qty</th><th className="pb-3 text-right">Amount</th></tr></thead>
-              <tbody><tr className="border-b border-slate-50">
-                <td className="py-4 text-slate-400">1</td>
-                <td className="py-4"><p className="font-medium text-slate-800">{order.description || "Tailoring service"}</p><p className="mt-1 text-xs text-slate-500">{order.garmentMaster?.name ?? order.garment}{shop ? " · " + shop.name : ""}</p></td>
-                <td className="py-4 text-center">{order.quantity}</td>
-                <td className="py-4 text-right font-semibold">{money(order.totalAmountFils)}</td>
-              </tr></tbody>
-            </table>
-          </div>
-          {order.sizeBreakdowns.length > 0 && <div className="mt-4 flex flex-wrap gap-2">
-            {order.sizeBreakdowns.map(size => <span key={size.id} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600"><strong className="text-slate-800">{size.size}</strong> · {size.quantity}</span>)}
-          </div>}
-        </section>
+     const widths=["10%","12%","17%","22%","10%","8%","10%","11%"];
+     table.querySelectorAll("tr").forEach(row=>{
+       row.querySelectorAll<HTMLElement>("th,td").forEach((cell,index)=>{
+         if(index<widths.length)cell.style.width=widths[index];
+         cell.style.maxWidth="0";
+         cell.style.overflowWrap="anywhere";
+         cell.style.wordBreak="break-word";
+         cell.style.whiteSpace="normal";
+       });
+     });
+   }
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Notes</p>
-          <h4 className="mt-1 font-semibold text-navy-900">Order notes</h4>
-          <div className="mt-3 rounded-lg bg-slate-50 p-4 text-sm leading-6 text-slate-600">{order.notes || "No notes added to this order."}</div>
-        </section>
+   clone.querySelectorAll<HTMLElement>("[data-invoice-nowrap]").forEach(el=>{
+     el.style.whiteSpace="normal";
+     el.style.overflowWrap="anywhere";
+     el.style.wordBreak="break-word";
+   });
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Bill summary</p><h4 className="font-semibold text-navy-900">Payment summary</h4></div>
-            <span className={"rounded-full px-3 py-1 text-xs font-medium " + (order.paymentStatus === "PAID" ? "bg-emerald-50 text-emerald-700" : order.paymentStatus === "PARTIAL" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600")}>{order.paymentStatus}</span>
-          </div>
-          <div className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-slate-500">Order total</span><span className="font-medium">{money(order.totalAmountFils)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">Paid</span><span>{money(order.paidAmountFils)}</span></div>
-            <div className="flex justify-between border-t border-slate-100 pt-3 text-base"><span className="font-semibold text-slate-800">Balance due</span><span className="font-semibold text-rose-700">{money(balance)}</span></div>
-          </div>
-          {!!order.payments?.length && <div className="mt-5 border-t border-slate-100 pt-4"><p className="text-xs font-medium text-slate-500">Payments received</p><div className="mt-3 space-y-2">{order.payments.map(payment => <div key={payment.id} className="flex justify-between text-xs text-slate-600"><span>{date(payment.receivedAt)} · {payment.method.replaceAll("_", " ")}</span><span className="font-medium text-slate-800">{money(payment.amountFils)}</span></div>)}</div></div>}
-        </section>
-      </div>
+   document.body.appendChild(clone);
+   try{
+     await Promise.all(Array.from(clone.querySelectorAll("img")).map(img=>{
+       if(img.complete)return Promise.resolve();
+       return new Promise<void>(resolve=>{img.addEventListener("load",()=>resolve(),{once:true});img.addEventListener("error",()=>resolve(),{once:true});});
+     }));
+     await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+     const canvas = await html2canvas(clone,{
+       backgroundColor:"#ffffff",
+       scale:2,
+       useCORS:true,
+       allowTaint:false,
+       logging:false,
+       width:INVOICE_CAPTURE_WIDTH,
+       windowWidth:INVOICE_CAPTURE_WIDTH
+     });
+     const scale = canvas.width / clone.offsetWidth;
+     const table = clone.querySelector<HTMLTableElement>("[data-invoice-table]");
+     const headerRow = table?.querySelector("thead tr");
+     const headerRect = headerRow?.getBoundingClientRect();
+     const cloneTop = clone.getBoundingClientRect().top;
+     const rowBounds = Array.from(table?.querySelectorAll("tbody tr, tfoot tr") ?? []).map(row => {
+       const rect = row.getBoundingClientRect();
+       return { top: Math.round((rect.top - cloneTop) * scale), bottom: Math.round((rect.bottom - cloneTop) * scale) };
+     });
+     const headerBounds = headerRect ? {
+       top: Math.round((headerRect.top - cloneTop) * scale),
+       height: Math.round(headerRect.height * scale)
+     } : { top: 0, height: 0 };
+     return { canvas, rowBounds, headerBounds };
+   }finally{
+     clone.remove();
+   }
+ }
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:border-0 print:p-0 print:shadow-none">
-        <div className="mb-4 flex items-center justify-between print:hidden">
-          <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Preview</p><h4 className="font-semibold text-navy-900">Invoice Preview</h4></div>
-          <span className="rounded-md bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">{invoice.invoiceNo}</span>
-        </div>
-        <article className="overflow-hidden rounded-lg border border-slate-200 bg-white print:border-0">
-          <header className="border-b-2 border-navy-900 p-6">
-            <div className="flex items-start justify-between gap-6">
-              <div><div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-900 text-xl text-white">✂</div><div><p className="text-2xl font-bold tracking-tight text-navy-900">StitchPro</p><p className="text-xs text-slate-500">Tailor Shop Management</p></div></div></div>
-              <div className="text-right text-xs leading-5 text-slate-500"><p className="font-semibold text-slate-800">{shop?.name ?? "Tailor Shop"}</p>{shop?.area && <p>{shop.area}</p>}{shop?.phone && <p>{shop.phone}</p>}</div>
-            </div>
-          </header>
+ async function createInvoiceImage(){
+   const {canvas}=await createInvoiceCanvas();
+   return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Unable to create invoice image")),"image/png"));
+ }
 
-          <div className="p-6">
-            <div className="flex items-start justify-between gap-6 border-b border-slate-100 pb-5">
-              <div><p className="text-xs font-semibold text-slate-500">BILL TO</p><p className="mt-1 font-semibold text-slate-900">{customer.name}</p><p className="text-sm text-slate-600">{customer.phone}</p>{customer.address && <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">{customer.address}</p>}</div>
-              <div className="text-right text-xs"><p><span className="text-slate-500">Invoice No:</span> <strong>{invoice.invoiceNo}</strong></p><p className="mt-1"><span className="text-slate-500">Invoice Date:</span> {date(invoice.issuedAt)}</p><p className="mt-1"><span className="text-slate-500">Order:</span> {order.orderNo}</p><p className="mt-1"><span className="text-slate-500">Delivery:</span> {order.deliveryDate ? date(order.deliveryDate) : "—"}</p></div>
-            </div>
+ async function downloadImage(){
+   if(!invoice)return;
+   setBusy(true);setError("");
+   try{
+     const blob=await createInvoiceImage();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`invoice-${invoice.invoiceNo}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   }catch(e){setError(e instanceof Error?e.message:"Unable to create invoice image");}finally{setBusy(false);}
+ }
 
-            <div className="mt-6 overflow-hidden rounded-md border border-slate-200">
-              <table className="w-full text-sm"><thead className="bg-slate-50"><tr className="text-left text-xs text-slate-600"><th className="px-3 py-3">#</th><th className="px-3 py-3">Description</th><th className="px-3 py-3 text-center">Qty</th><th className="px-3 py-3 text-right">Amount</th></tr></thead>
-                <tbody><tr><td className="px-3 py-4 text-slate-400">1</td><td className="px-3 py-4"><p className="font-medium text-slate-800">{order.description || "Tailoring service"}</p><p className="mt-1 text-xs text-slate-500">{order.garmentMaster?.name ?? order.garment}</p></td><td className="px-3 py-4 text-center">{order.quantity}</td><td className="px-3 py-4 text-right font-medium">{money(order.totalAmountFils)}</td></tr></tbody>
-              </table>
-            </div>
+ async function createInvoicePdfParts(){
+   if(!invoiceRef.current)throw new Error("Invoice is not ready");
+   await document.fonts?.ready;
+   const clone=invoiceRef.current.cloneNode(true) as HTMLElement;
+   clone.style.width=INVOICE_CAPTURE_WIDTH+"px";clone.style.minWidth=INVOICE_CAPTURE_WIDTH+"px";clone.style.maxWidth=INVOICE_CAPTURE_WIDTH+"px";
+   clone.style.boxSizing="border-box";clone.style.position="absolute";clone.style.left="-100000px";clone.style.top="0";clone.style.margin="0";clone.style.overflow="visible";clone.style.backgroundColor="#fff";
+   const wrap=clone.querySelector<HTMLElement>("[data-invoice-table-wrap]");if(wrap){wrap.style.overflow="visible";wrap.style.width="100%";}
+   const table=clone.querySelector<HTMLTableElement>("[data-invoice-table]");if(!table)throw new Error("Invoice table is missing");
+   table.style.width="100%";table.style.minWidth="0";table.style.maxWidth="100%";table.style.tableLayout="fixed";table.style.borderCollapse="collapse";
+   const widths=["10%","12%","17%","22%","10%","8%","10%","11%"];
+   table.querySelectorAll("thead tr, tbody tr").forEach(row=>row.querySelectorAll<HTMLElement>("th,td").forEach((cell,index)=>{if(index<widths.length)cell.style.width=widths[index];cell.style.maxWidth="none";cell.style.overflowWrap="break-word";cell.style.wordBreak="normal";cell.style.whiteSpace="normal";}));
+   clone.querySelectorAll<HTMLElement>("[data-invoice-nowrap]").forEach(el=>{el.style.whiteSpace="normal";el.style.overflowWrap="break-word";el.style.wordBreak="normal";});
+   document.body.appendChild(clone);
+   try{
+     await Promise.all(Array.from(clone.querySelectorAll("img")).map(async img=>{if(!img.complete)await new Promise<void>(resolve=>{img.addEventListener("load",()=>resolve(),{once:true});img.addEventListener("error",()=>resolve(),{once:true});});if(img.decode)try{await img.decode();}catch{}}));
+     await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+     const capture=(element:HTMLElement)=>html2canvas(element,{backgroundColor:"#fff",scale:2,useCORS:true,allowTaint:false,logging:false,width:INVOICE_CAPTURE_WIDTH,windowWidth:INVOICE_CAPTURE_WIDTH});
+     const header=clone.querySelector<HTMLElement>("[data-invoice-header]");const summary=clone.querySelector<HTMLElement>("[data-invoice-summary]");const footer=clone.querySelector<HTMLElement>("[data-invoice-footer]");
+     if(!header||!summary||!footer)throw new Error("Invoice print sections are incomplete");
+     const makeTablePart=(sectionName:"thead"|"tbody"|"tfoot",row?:Element)=>{const w=document.createElement("div");w.style.width=INVOICE_CAPTURE_WIDTH+"px";w.style.background="#fff";const t=table.cloneNode(false) as HTMLTableElement;t.style.width="100%";t.style.minWidth="0";t.style.maxWidth="100%";if(sectionName==="tbody"){const body=document.createElement("tbody");if(row)body.appendChild(row.cloneNode(true));t.appendChild(body);}else{const section=table.querySelector(sectionName);if(section)t.appendChild(section.cloneNode(true));}w.appendChild(t);clone.appendChild(w);return w;};
+     const tableHeader=await capture(makeTablePart("thead"));const rows:HTMLCanvasElement[]=[];
+     for(const row of Array.from(table.querySelectorAll("tbody tr")))rows.push(await capture(makeTablePart("tbody",row)));
+     const footerWrap=document.createElement("div");footerWrap.style.width=INVOICE_CAPTURE_WIDTH+"px";footerWrap.style.background="#fff";footerWrap.appendChild(makeTablePart("tfoot"));footerWrap.appendChild(footer.cloneNode(true));clone.appendChild(footerWrap);
+     return {header:await capture(header),summary:await capture(summary),tableHeader,rows,footer:await capture(footerWrap)};
+   }finally{clone.remove();}
+ }
 
-            {order.sizeBreakdowns.length > 0 && <div className="mt-4"><p className="text-xs font-semibold text-slate-500">SIZE BREAKDOWN</p><div className="mt-2 flex flex-wrap gap-2">{order.sizeBreakdowns.map(size => <span key={size.id} className="rounded bg-slate-50 px-2.5 py-1 text-xs text-slate-600">{size.size}: <strong>{size.quantity}</strong></span>)}</div></div>}
+ async function downloadPdf(){
+   if(!invoice)return;
+   setBusy(true);setError("");
+   try{
+     const parts=await createInvoicePdfParts();
+     const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+     const pageWidth=pdf.internal.pageSize.getWidth(),pageHeight=pdf.internal.pageSize.getHeight(),margin=8;
+     const contentWidth=pageWidth-margin*2,bottom=pageHeight-margin;
+     const imageHeight=(canvas:HTMLCanvasElement)=>canvas.height*contentWidth/canvas.width;
+     let y=margin;
+     const addCanvas=(canvas:HTMLCanvasElement)=>{const h=imageHeight(canvas);pdf.addImage(canvas.toDataURL("image/jpeg",0.96),"JPEG",margin,y,contentWidth,h);y+=h;};
+     addCanvas(parts.header);addCanvas(parts.summary);addCanvas(parts.tableHeader);
+     for(const row of parts.rows){const h=imageHeight(row);if(y+h>bottom){pdf.addPage();y=margin;addCanvas(parts.tableHeader);}if(y+h>bottom)throw new Error("An invoice row is taller than the available PDF page height");addCanvas(row);}
+     const footerHeight=imageHeight(parts.footer);if(y+footerHeight>bottom){pdf.addPage();y=margin;}if(y+footerHeight>bottom)throw new Error("Invoice totals and signatures do not fit together on one page");addCanvas(parts.footer);
+     pdf.save("invoice-"+invoice.invoiceNo+".pdf");
+   }catch(e){setError(e instanceof Error?e.message:"Unable to create invoice PDF");}finally{setBusy(false);}
+ }
 
-            <div className="mt-6 ml-auto max-w-xs space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span>{money(order.totalAmountFils)}</span></div>
-              <div className="flex justify-between border-t border-slate-200 pt-3 text-base"><span className="font-semibold text-slate-800">Total Amount</span><span className="font-bold text-navy-900">{money(order.totalAmountFils)}</span></div>
-              <div className="flex justify-between"><span className="text-slate-500">Paid</span><span>{money(order.paidAmountFils)}</span></div>
-              <div className="flex justify-between font-semibold"><span className="text-slate-600">Balance Due</span><span className="text-rose-700">{money(balance)}</span></div>
-            </div>
 
-            {order.notes && <div className="mt-7 rounded-md bg-slate-50 p-4"><p className="text-xs font-semibold text-slate-600">NOTES</p><p className="mt-1 text-xs leading-5 text-slate-600">{order.notes}</p></div>}
-            <div className="mt-10 flex items-end justify-between gap-6 border-t border-slate-100 pt-5"><p className="text-xs text-slate-400">Thank you for your business.</p><div className="w-44 border-t border-slate-300 pt-2 text-center text-xs text-slate-400">Customer signature</div></div>
-          </div>
-        </article>
-        <div className="mt-4 flex flex-wrap justify-end gap-2 print:hidden">
-          <button type="button" onClick={() => window.print()} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-navy-900">Print invoice</button>
-        </div>
-      </section>
+ async function shareImage(){
+   if(!invoice)return;
+   setBusy(true);setError("");
+   try{
+     const blob=await createInvoiceImage();
+     const file=new File([blob],`invoice-${invoice.invoiceNo}.png`,{type:"image/png"});
+     if(!navigator.share || !navigator.canShare || !navigator.canShare({files:[file]})){
+       throw new Error("Direct image sharing requires HTTPS and a browser/device that supports file sharing. Please use Download Image on this device.");
+     }
+     await navigator.share({title:`Invoice ${invoice.invoiceNo}`,text:`Invoice ${invoice.invoiceNo}`,files:[file]});
+   }catch(e){
+     if(e instanceof DOMException && e.name==="AbortError")return;
+     setError(e instanceof Error?e.message:"Unable to share invoice image");
+   }finally{setBusy(false);}
+ }
+
+ useEffect(()=>{if(id)getBill(id).then(r=>setInvoice(r.data)).catch(e=>setError(e instanceof Error?e.message:"Unable to load invoice"));},[id]);
+ if(error&&!invoice)return <ErrorState message={error}/>; if(!invoice)return <LoadingState label="Loading invoice…"/>;
+ const shop=invoice.shop ?? invoice.order?.shop ?? null, customer=invoice.customer ?? invoice.order?.customer ?? null;
+ const totalQty=invoice.lines.reduce((s,l)=>s+l.quantity,0);
+
+ return <div className="mx-auto max-w-[1050px] space-y-5">
+   <div className="flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
+    <Link to="/bills" className="text-sm font-medium text-blue-700">← Back to Bills</Link>
+    <div className="flex flex-wrap gap-2">
+      <Link to={`/bills?edit=${invoice.id}`} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800">Edit Invoice</Link>
+      <button disabled={busy} onClick={()=>void downloadPdf()} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Download PDF</button>
+      <button disabled={busy} onClick={()=>void downloadImage()} className="rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 disabled:opacity-50">Download Image</button>
+      <button disabled={busy} onClick={()=>void shareImage()} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 disabled:opacity-50">{busy?"Preparing…":"Share Image"}</button>
+      <button disabled={busy} onClick={()=>window.print()} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">Print</button>
     </div>
-  </div>;
+   </div>
+   {error&&<div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 print:hidden">{error}</div>}
+
+   <article ref={invoiceRef} className="invoice-paper invoice-printable min-w-0 w-full overflow-hidden bg-white p-2 text-slate-900 shadow-[0_8px_35px_rgba(15,31,53,.10)] sm:p-3 md:p-4 print:p-0 print:shadow-none">
+     <div data-invoice-header><InvoiceHeader shop={shop} /></div>
+
+     <div data-invoice-summary><div className="py-2 text-center"><h1 className="text-xl font-bold underline">INVOICE</h1></div>
+
+     <div className="grid gap-3 border-y border-slate-700 py-2 text-sm sm:grid-cols-2">
+       <div><p className="font-bold">Bill To</p><p data-invoice-nowrap>{customer?.name ?? "Customer"}</p>{invoice.subject && <p className="text-xs">Subject: {invoice.subject}</p>}{customer?.phone?.trim() && customer.phone.trim().toLowerCase() !== "not provided" && <p data-invoice-nowrap>Phone: {customer.phone}</p>}{customer?.address?.trim() && customer.address.trim().toLowerCase() !== "not provided" && <p className="break-words">{customer.address}</p>}</div>
+       <div className="sm:text-right"><p data-invoice-nowrap>Invoice Date: {date(invoice.issuedAt)}</p><p data-invoice-nowrap>Invoice No: {invoice.invoiceNo}</p>{invoice.modelNo&&<p data-invoice-nowrap>Model No: {invoice.modelNo}</p>}</div>
+     </div></div>
+
+     <div data-invoice-table-wrap className="mt-2 overflow-x-auto border border-slate-700">
+       <table data-invoice-table className="w-full min-w-[720px] table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
+        <thead>
+          <tr className="bg-slate-50">
+            <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Image</th>
+            <th className="w-[12%] whitespace-nowrap border border-slate-700 p-1.5 align-middle">Order No</th>
+            <th className="w-[17%] break-words border border-slate-700 p-1.5 align-middle">Order Date &amp; Time</th>
+            <th className="w-[22%] break-words border border-slate-700 p-1.5 align-middle">Order Details</th>
+            <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Size</th>
+            <th className="w-[8%] whitespace-nowrap border border-slate-700 p-1.5 align-middle">Quantity</th>
+            <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Rate Per Piece<br/>(K.D.)</th>
+            <th className="w-[11%] break-words border border-slate-700 p-1.5 align-middle">Total</th>
+          </tr>
+        </thead>
+        <tbody>{invoice.lines.map(line=><tr key={line.id} className="align-middle">
+          <td className="border border-slate-700 p-1 text-center align-middle">{line.imagePath?<img data-invoice-design-image src={resolveMediaUrl(line.imagePath)} className="mx-auto h-12 w-12 max-w-full object-contain" alt="Design"/>:"—"}</td>
+          <td className="whitespace-nowrap border border-slate-700 p-1.5 text-center text-[11px] align-middle">{line.orderNo??line.order?.orderNo??"—"}</td>
+          <td className="break-words border border-slate-700 p-1.5 text-center text-[11px] align-middle">{line.orderDate?new Date(line.orderDate).toLocaleString("en-GB"):"—"}</td>
+          <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.description.replace(/\s*·\s*/g," ").trim() || "—"}</td>
+          <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.sizeBreakdowns?.map(item => item.size).join(", ") || "—"}</td>
+          <td className="break-words border border-slate-700 p-2 text-center">{line.quantity}</td>
+          <td className="break-words border border-slate-700 p-2 text-center">{(line.unitPriceFils/1000).toFixed(3)}</td>
+          <td className="break-words border border-slate-700 p-1.5 text-right align-middle">{(line.totalFils/1000).toFixed(3)}</td>
+        </tr>)}</tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={5} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {totalQty}</td>
+            <td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td>
+            <td className="border border-slate-700 p-2 text-right font-bold">{(invoice.totalFils/1000).toFixed(3)}</td>
+          </tr>
+          <tr><td colSpan={8} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{words(invoice.totalFils)}</td></tr>
+        </tfoot>
+       </table>
+     </div>
+
+     <div data-invoice-footer>
+       {invoice.notes&&<div className="mt-3 whitespace-pre-wrap break-words border-t border-slate-700 pt-2 text-sm">{invoice.notes}</div>}
+       <div data-invoice-signatures className="mt-6 grid grid-cols-2 gap-8 text-sm"><div className="border-t border-slate-500 pt-2">Receiver's Sign.</div><div className="border-t border-slate-500 pt-2 text-right">Salesman Sign.</div></div>
+     </div>
+   </article>
+ </div>;
 }
