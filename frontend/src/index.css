@@ -145,3 +145,96 @@ main [class*="rounded-full"][class*="text-"] { box-shadow: inset 0 1px 1px rgba(
   .invoice-printable [data-invoice-signatures] { display: grid !important; min-height: 9mm !important; margin-top: 2mm !important; padding: 0 0 1mm !important; line-height: 1.4 !important; overflow: visible !important; break-inside: avoid !important; page-break-inside: avoid !important; }
   .invoice-printable [data-invoice-signatures] > div { display: block !important; min-height: 5mm !important; padding-top: 1mm !important; line-height: 1.4 !important; overflow: visible !important; }
 }
+
+/* Route-level finishing pass — shared page patterns used by every CRM module. */
+main > div > section:first-child,
+main > section:first-child {
+  margin-bottom: 1.25rem;
+}
+main > div > section:first-child h1,
+main > div > section:first-child h2,
+main > div > section:first-child h3,
+main > section:first-child h1,
+main > section:first-child h2,
+main > section:first-child h3 {
+  color: var(--atelier-navy);
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+main [class*="grid"] > article,
+main [class*="grid"] > section {
+  min-width: 0;
+}
+main [class*="rounded-xl"][class*="border"]:not(table *) {
+  border-radius: 15px;
+}
+main .overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #b8c3ce transparent;
+}
+main .overflow-x-auto::-webkit-scrollbar { height: 7px; }
+main .overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #bdc8d3;
+  border-radius: 20px;
+}
+main table th:first-child { border-top-left-radius: 10px; }
+main table th:last-child { border-top-right-radius: 10px; }
+main table tbody tr:last-child td:first-child { border-bottom-left-radius: 10px; }
+main table tbody tr:last-child td:last-child { border-bottom-right-radius: 10px; }
+
+/* Customer, order and invoice forms: tactile inset fields and calm grouping. */
+main form {
+  color: var(--atelier-ink);
+}
+main form label > span:first-child {
+  color: #5d6d80;
+  font-weight: 600;
+}
+main form button[type="submit"] {
+  min-height: 42px;
+  border-radius: 11px;
+}
+main input::placeholder, main textarea::placeholder {
+  color: #98a4b1 !important;
+  opacity: 1;
+}
+main select { cursor: pointer; }
+main a:focus-visible, main button:focus-visible,
+main input:focus-visible, main select:focus-visible,
+main textarea:focus-visible {
+  outline: 3px solid rgba(53,105,151,.28);
+  outline-offset: 2px;
+}
+
+/* Dashboard metrics: a little more editorial hierarchy without changing data. */
+main [class*="grid"] article p[class*="text-2xl"],
+main [class*="grid"] article p[class*="text-3xl"] {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 800;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+main [class*="uppercase"][class*="tracking-"] {
+  letter-spacing: .13em;
+}
+
+/* Design Library: preserve source photos, frame them like mounted fabric swatches. */
+main img[alt], main [class*="aspect-"] img {
+  object-fit: cover;
+}
+main button, main a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Modals, dropdowns and popovers sit above the soft work surface. */
+[role="dialog"], [role="listbox"] {
+  border-color: rgba(130,146,164,.24) !important;
+  box-shadow: 0 22px 60px rgba(19,39,61,.2) !important;
+}
+@media (max-width: 640px) {
+  main h1, main h2, main h3 { overflow-wrap: anywhere; }
+  main section.rounded-xl, main article.rounded-xl,
+  main .rounded-xl.border.bg-white { border-radius: 13px !important; }
+  main table { font-size: 12px; }
+  main button, main a.rounded-lg, main a.rounded-md { min-height: 36px; }
+}

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev, feature/customer-invoice-workflow, prod]
+    branches: [main, dev, feature/customer-invoice-workflow, feature/hybrid-ui-redesign, prod]
   pull_request:
     branches: [main, dev, prod]
 
