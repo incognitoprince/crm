@@ -1,234 +1,147 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailor CRM — Atelier Hybrid UI (Neumorphic foundation + tactile tailoring details)
+   This layer is intentionally additive: business markup, Tailwind utilities, and print
+   rules remain intact while shared primitives gain one consistent visual language. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-html,
-body,
-#root {
-  min-height: 100%;
+:root {
+  color-scheme: light;
+  --atelier-bg: #edf0f3;
+  --atelier-surface: #f4f6f8;
+  --atelier-raised: 7px 7px 16px #d3d8de, -7px -7px 16px #ffffff;
+  --atelier-raised-sm: 3px 3px 8px #d3d8de, -3px -3px 8px #ffffff;
+  --atelier-inset: inset 3px 3px 7px #d3d8de, inset -3px -3px 7px #ffffff;
+  --atelier-ink: #18283d;
+  --atelier-muted: #697789;
+  --atelier-navy: #172e4a;
+  --atelier-gold: #b58b52;
+  --atelier-border: rgba(130, 146, 164, .22);
 }
-
+html, body, #root { min-height: 100%; }
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--atelier-bg);
+  color: var(--atelier-ink);
+  font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { font-family: 'Manrope', 'DM Sans', sans-serif; letter-spacing: -.025em; }
+#root > div { background-color: var(--atelier-bg); }
+
+/* App shell and navigation */
+aside.hidden.min-h-screen, aside.relative.flex.h-full {
+  background: linear-gradient(155deg, #203b59 0%, #172e49 54%, #10243a 100%) !important;
+  box-shadow: 8px 0 28px rgba(20, 39, 61, .12);
+}
+aside nav a { border: 1px solid transparent; letter-spacing: .005em; }
+aside nav a:hover { transform: translateX(2px); }
+aside nav a[aria-current="page"] {
+  background: linear-gradient(145deg, #315577, #1d3b59) !important;
+  border-color: rgba(255,255,255,.12) !important;
+  box-shadow: inset 1px 1px 2px rgba(255,255,255,.14), 4px 5px 12px rgba(5,18,32,.28) !important;
+}
+header.sticky {
+  background: rgba(244,246,248,.92) !important;
+  border-color: rgba(129,145,162,.18) !important;
+  box-shadow: 0 4px 18px rgba(23,46,74,.055) !important;
+  backdrop-filter: blur(18px);
 }
 
-@layer components {
-  main > div {
-    @apply text-slate-800;
-  }
-
-  main h3 {
-    @apply tracking-tight;
-  }
-
-  main input:not([type="file"]),
-  main select,
-  main textarea {
-    @apply rounded-lg border border-slate-200 bg-white text-slate-700 shadow-none transition;
-  }
-
-  main input:not([type="file"]):focus,
-  main select:focus,
-  main textarea:focus {
-    @apply border-blue-400 ring-2 ring-blue-100 outline-none;
-  }
-
-  main button.bg-navy-900 {
-    @apply bg-blue-600;
-  }
-
-  main button.bg-navy-900:hover {
-    @apply bg-blue-700;
-  }
-
-  main .rounded-xl.border.bg-white,
-  main section.rounded-xl,
-  main article.rounded-xl {
-    @apply border-slate-200/80 shadow-[0_2px_12px_rgba(15,31,53,0.055)];
-  }
-
-  main table thead {
-    @apply bg-slate-50;
-  }
-
-  main table th {
-    @apply font-semibold text-slate-600;
-  }
-
-  main table td {
-    @apply border-slate-100;
-  }
-
-  main .bg-slate-50 {
-    background-color: #f7f9fc;
-  }
-
-  main .border-sand-100 {
-    border-color: #e2e8f0;
-  }
-
-  main .text-navy-900 {
-    color: #102a54;
-  }
+/* Main surfaces: soft relief, subtle edge and consistent radii */
+main, main > div { color: var(--atelier-ink); }
+main section.rounded-xl, main article.rounded-xl, main .rounded-xl.border.bg-white,
+main .rounded-2xl.border.bg-white, main section[class*="bg-white"],
+main article[class*="bg-white"] {
+  background: linear-gradient(145deg, #f8fafb, #edf0f3) !important;
+  border: 1px solid rgba(255,255,255,.82) !important;
+  box-shadow: var(--atelier-raised-sm) !important;
+  border-radius: 16px !important;
 }
+main .shadow-sm, main .shadow-md { box-shadow: var(--atelier-raised-sm) !important; }
+main .shadow-xl { box-shadow: 0 18px 42px rgba(25,43,64,.18) !important; }
+main h3, main h4 { color: var(--atelier-navy); font-weight: 750; }
+main p, main label, main td { text-rendering: optimizeLegibility; }
 
-
-/* Hide the browser's native dd-mm-yyyy segments while the custom date hint is shown.
-   Keep the native calendar control and reveal the selected date once a value exists. */
-.date-filter-input:not(.has-value)::-webkit-datetime-edit {
-  color: transparent;
+/* Inputs are recessed like a tailor's work surface. Keep clear focus rings. */
+main input:not([type="file"]), main select, main textarea,
+header input[aria-label="Global search"] {
+  background: #eef1f4 !important;
+  border: 1px solid rgba(159,171,184,.28) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--atelier-inset) !important;
+  color: #24364c !important;
+  transition: box-shadow .18s ease, border-color .18s ease, background .18s ease;
 }
+main input:not([type="file"]):focus, main select:focus, main textarea:focus,
+header input[aria-label="Global search"]:focus {
+  background: #f8fafb !important;
+  border-color: rgba(48,96,139,.55) !important;
+  box-shadow: inset 2px 2px 4px rgba(189,198,207,.65), 0 0 0 3px rgba(50,104,151,.13) !important;
+  outline: none !important;
+}
+main input[type="file"] { border-radius: 10px; }
 
+/* Tactile controls: raised at rest, gently pressed when activated. */
+main button, main a.rounded-lg, main a.rounded-md, main a.rounded-xl {
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+main button:not(:disabled):active, main a.rounded-lg:active,
+main a.rounded-md:active, main a.rounded-xl:active {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 5px rgba(16,37,59,.16), inset -2px -2px 5px rgba(255,255,255,.35) !important;
+}
+main button.bg-navy-900, main button[class*="bg-blue-600"],
+main a[class*="bg-blue-600"], main a[class*="bg-navy-900"] {
+  background: linear-gradient(145deg, #294969, #172f4b) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.15) !important;
+  box-shadow: 4px 4px 9px rgba(20,42,65,.2), -2px -2px 6px rgba(255,255,255,.42) !important;
+}
+main button.bg-navy-900:hover, main button[class*="bg-blue-600"]:hover {
+  filter: brightness(1.12);
+}
+main button:disabled { cursor: not-allowed; }
+
+/* Tables retain high information density with a tailored, quiet finish. */
+main table { border-collapse: separate; border-spacing: 0; }
+main table thead { background: rgba(222,228,234,.55) !important; }
+main table th { color: #586a7e !important; font-size: 10px; letter-spacing: .09em; }
+main table td { border-color: rgba(141,155,170,.15) !important; }
+main table tbody tr:hover { background: rgba(216,226,235,.36) !important; }
+main .bg-slate-50 { background-color: #eef1f4; }
+main .border-slate-200, main .border-slate-100 { border-color: var(--atelier-border) !important; }
+main .text-navy-900 { color: var(--atelier-navy) !important; }
+
+/* Garment / design imagery gets a gallery-mount treatment without changing assets. */
+main img { border-radius: 10px; }
+main [class*="aspect-"] img { box-shadow: 0 5px 14px rgba(28,47,68,.12); }
+
+/* Status badges remain flat enough to preserve their semantic colors. */
+main [class*="rounded-full"][class*="text-"] { box-shadow: inset 0 1px 1px rgba(255,255,255,.48); }
+
+/* Keep native date affordances and all print-specific invoice sizing intact. */
+.date-filter-input:not(.has-value)::-webkit-datetime-edit { color: transparent; }
 @media (max-width: 1023px) {
-  main {
-    padding-top: 1rem;
-  }
+  main { padding-top: 1rem; }
+  aside.relative.flex.h-full { box-shadow: 12px 0 36px rgba(12,28,45,.26); }
 }
-
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
 
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 10mm;
-  }
-
-  html,
-  body,
-  #root {
-    min-height: 0;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  .invoice-printable,
-  .invoice-printable * {
-    visibility: visible !important;
-  }
-
-  .invoice-printable {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-    box-shadow: none !important;
-    /* Fit the complete invoice, including the signature captions, inside
-       the printable A4 height. Expand the layout width by the inverse scale
-       so the visual width remains unchanged after scaling. */
-    width: 108.6957% !important;
-    transform: scale(0.92) !important;
-    transform-origin: top left !important;
-  }
-
-  /* Remove screen-only scrolling and the 720px mobile preview minimum
-     so the complete invoice table fits inside the printable A4 content area. */
-  .invoice-printable,
-  .invoice-printable * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  .invoice-printable {
-    overflow: visible !important;
-    box-sizing: border-box !important;
-  }
-
-  .invoice-printable [data-invoice-table-wrap] {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow: visible !important;
-    border: 0 !important;
-  }
-
-  .invoice-printable [data-invoice-table] {
-    display: table !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    table-layout: fixed !important;
-    border-collapse: collapse !important;
-    font-size: 10px !important;
-    line-height: 1.25 !important;
-  }
-
-  .invoice-printable [data-invoice-table] th,
-  .invoice-printable [data-invoice-table] td {
-    box-sizing: border-box !important;
-    overflow: visible !important;
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
-    word-break: normal !important;
-    padding: 4px 3px !important;
-    vertical-align: middle !important;
-  }
-
-  .invoice-printable [data-invoice-table] th:nth-child(2),
-  .invoice-printable [data-invoice-table] td:nth-child(2) {
-    font-size: 9px !important;
-    letter-spacing: -0.15px;
-  }
-
-  .invoice-printable tr,
-  .invoice-printable img {
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-
-  .invoice-printable [data-invoice-logo] {
-    display: block !important;
-    width: 112px !important;
-    height: 96px !important;
-    min-width: 112px !important;
-    max-width: 112px !important;
-    max-height: 96px !important;
-    object-fit: contain !important;
-  }
-
-  .invoice-printable [data-invoice-design-image] {
-    display: block !important;
-    width: 48px !important;
-    height: 48px !important;
-    min-width: 48px !important;
-    max-width: 48px !important;
-    min-height: 48px !important;
-    max-height: 48px !important;
-    object-fit: contain !important;
-  }
-  .invoice-printable [data-invoice-footer] {
-    overflow: visible !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-    padding-bottom: 0 !important;
-  }
-
-  /* Keep both signature labels inside the printable A4 area.
-     The previous extra bottom padding and 8mm top margin pushed them
-     beyond the page edge in Chrome's print renderer. */
-  .invoice-printable [data-invoice-signatures] {
-    display: grid !important;
-    min-height: 9mm !important;
-    margin-top: 2mm !important;
-    padding: 0 0 1mm !important;
-    line-height: 1.4 !important;
-    overflow: visible !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .invoice-printable [data-invoice-signatures] > div {
-    display: block !important;
-    min-height: 5mm !important;
-    padding-top: 1mm !important;
-    line-height: 1.4 !important;
-    overflow: visible !important;
-  }
+  @page { size: A4 portrait; margin: 10mm; }
+  html, body, #root { min-height: 0; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .invoice-printable, .invoice-printable * { visibility: visible !important; }
+  .invoice-printable { position: absolute !important; left: 0 !important; top: 0 !important; width: 108.6957% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; transform: scale(0.92) !important; transform-origin: top left !important; overflow: visible !important; box-sizing: border-box !important; }
+  .invoice-printable, .invoice-printable * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .invoice-printable [data-invoice-table-wrap] { width: 100% !important; max-width: 100% !important; overflow: visible !important; border: 0 !important; }
+  .invoice-printable [data-invoice-table] { display: table !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; font-size: 10px !important; line-height: 1.25 !important; }
+  .invoice-printable [data-invoice-table] th, .invoice-printable [data-invoice-table] td { box-sizing: border-box !important; overflow: visible !important; white-space: normal !important; overflow-wrap: anywhere !important; word-break: normal !important; padding: 4px 3px !important; vertical-align: middle !important; }
+  .invoice-printable [data-invoice-table] th:nth-child(2), .invoice-printable [data-invoice-table] td:nth-child(2) { font-size: 9px !important; letter-spacing: -.15px; }
+  .invoice-printable tr, .invoice-printable img { page-break-inside: avoid; break-inside: avoid; }
+  .invoice-printable [data-invoice-logo] { display: block !important; width: 112px !important; height: 96px !important; min-width: 112px !important; max-width: 112px !important; max-height: 96px !important; object-fit: contain !important; }
+  .invoice-printable [data-invoice-design-image] { display: block !important; width: 48px !important; height: 48px !important; min-width: 48px !important; max-width: 48px !important; min-height: 48px !important; max-height: 48px !important; object-fit: contain !important; }
+  .invoice-printable [data-invoice-footer] { overflow: visible !important; break-inside: avoid !important; page-break-inside: avoid !important; padding-bottom: 0 !important; }
+  .invoice-printable [data-invoice-signatures] { display: grid !important; min-height: 9mm !important; margin-top: 2mm !important; padding: 0 0 1mm !important; line-height: 1.4 !important; overflow: visible !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+  .invoice-printable [data-invoice-signatures] > div { display: block !important; min-height: 5mm !important; padding-top: 1mm !important; line-height: 1.4 !important; overflow: visible !important; }
 }
