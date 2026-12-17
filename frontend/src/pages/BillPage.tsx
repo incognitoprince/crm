@@ -142,7 +142,7 @@ export function BillPage(){
    clone.querySelectorAll<HTMLElement>("[data-invoice-nowrap]").forEach(el=>{el.style.whiteSpace="normal";el.style.overflowWrap="break-word";el.style.wordBreak="normal";});
    document.body.appendChild(clone);
    try{
-     await Promise.all(Array.from(clone.querySelectorAll("img")).map(async img=>{if(!img.complete)await new Promise<void>(resolve=>{img.addEventListener("load",()=>resolve(),{once:true});img.addEventListener("error",()=>resolve(),{once:true});});if(img.decode)try{await img.decode();}catch{}}));
+     await Promise.all(Array.from(clone.querySelectorAll("img")).map(async img=>{if(!img.complete)await new Promise<void>(resolve=>{img.addEventListener("load",()=>resolve(),{once:true});img.addEventListener("error",()=>resolve(),{once:true});});if(img.decode)try{await img.decode();}catch{/* A failed decode should not block the remaining invoice export. */}}));
      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
      const capture=(element:HTMLElement)=>html2canvas(element,{backgroundColor:"#fff",scale:2,useCORS:true,allowTaint:false,logging:false,width:INVOICE_CAPTURE_WIDTH,windowWidth:INVOICE_CAPTURE_WIDTH});
      const header=clone.querySelector<HTMLElement>("[data-invoice-header]");const summary=clone.querySelector<HTMLElement>("[data-invoice-summary]");const footer=clone.querySelector<HTMLElement>("[data-invoice-footer]");
