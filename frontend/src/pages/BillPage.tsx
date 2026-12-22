@@ -10,6 +10,12 @@ import type { Invoice } from "../types";
 
 const date=(v:string)=>new Date(v).toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"});
 const INVOICE_CAPTURE_WIDTH = 794; // A4 width at 96 CSS DPI.
+const invoiceColumnWidths = (showOrderDate: boolean, showOrderDetails: boolean) => {
+  if (showOrderDate && showOrderDetails) return ["13%", "15%", "22%", "11%", "10%", "15%", "14%"];
+  if (showOrderDate) return ["15%", "20%", "17%", "12%", "19%", "17%"];
+  if (showOrderDetails) return ["15%", "26%", "17%", "12%", "15%", "15%"];
+  return ["18%", "22%", "14%", "23%", "23%"];
+};
 
 function words(n:number){
   const ones=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
@@ -62,11 +68,11 @@ export function BillPage(){
      table.style.tableLayout="fixed";
      table.style.borderCollapse="collapse";
 
-     const widths=["10%","12%","17%","22%","10%","8%","10%","11%"];
+     const widths=invoiceColumnWidths(showOrderDate,showOrderDetails);
+     table.querySelectorAll<HTMLElement>("colgroup col").forEach((column,index)=>{if(widths[index])column.style.width=widths[index];});
      table.querySelectorAll("tr").forEach(row=>{
-       row.querySelectorAll<HTMLElement>("th,td").forEach((cell,index)=>{
-         if(index<widths.length)cell.style.width=widths[index];
-         cell.style.maxWidth="0";
+       row.querySelectorAll<HTMLElement>("th,td").forEach(cell=>{
+         cell.style.maxWidth="none";
          cell.style.overflowWrap="anywhere";
          cell.style.wordBreak="break-word";
          cell.style.whiteSpace="normal";
@@ -137,8 +143,9 @@ export function BillPage(){
    const wrap=clone.querySelector<HTMLElement>("[data-invoice-table-wrap]");if(wrap){wrap.style.overflow="visible";wrap.style.width="100%";}
    const table=clone.querySelector<HTMLTableElement>("[data-invoice-table]");if(!table)throw new Error("Invoice table is missing");
    table.style.width="100%";table.style.minWidth="0";table.style.maxWidth="100%";table.style.tableLayout="fixed";table.style.borderCollapse="collapse";
-   const widths=["10%","12%","17%","22%","10%","8%","10%","11%"];
-   table.querySelectorAll("thead tr, tbody tr").forEach(row=>row.querySelectorAll<HTMLElement>("th,td").forEach((cell,index)=>{if(index<widths.length)cell.style.width=widths[index];cell.style.maxWidth="none";cell.style.overflowWrap="break-word";cell.style.wordBreak="normal";cell.style.whiteSpace="normal";}));
+   const widths=invoiceColumnWidths(showOrderDate,showOrderDetails);
+   table.querySelectorAll<HTMLElement>("colgroup col").forEach((column,index)=>{if(widths[index])column.style.width=widths[index];});
+   table.querySelectorAll("thead tr, tbody tr").forEach(row=>row.querySelectorAll<HTMLElement>("th,td").forEach(cell=>{cell.style.maxWidth="none";cell.style.overflowWrap="break-word";cell.style.wordBreak="normal";cell.style.whiteSpace="normal";}));
    clone.querySelectorAll<HTMLElement>("[data-invoice-nowrap]").forEach(el=>{el.style.whiteSpace="normal";el.style.overflowWrap="break-word";el.style.wordBreak="normal";});
    document.body.appendChild(clone);
    try{
@@ -147,9 +154,15 @@ export function BillPage(){
      const capture=(element:HTMLElement)=>html2canvas(element,{backgroundColor:"#fff",scale:2,useCORS:true,allowTaint:false,logging:false,width:INVOICE_CAPTURE_WIDTH,windowWidth:INVOICE_CAPTURE_WIDTH});
      const header=clone.querySelector<HTMLElement>("[data-invoice-header]");const summary=clone.querySelector<HTMLElement>("[data-invoice-summary]");const footer=clone.querySelector<HTMLElement>("[data-invoice-footer]");
      if(!header||!summary||!footer)throw new Error("Invoice print sections are incomplete");
-     const makeTablePart=(sectionName:"thead"|"tbody"|"tfoot",row?:Element)=>{const w=document.createElement("div");w.style.width=INVOICE_CAPTURE_WIDTH+"px";w.style.background="#fff";const t=table.cloneNode(false) as HTMLTableElement;t.style.width="100%";t.style.minWidth="0";t.style.maxWidth="100%";if(sectionName==="tbody"){const body=document.createElement("tbody");if(row)body.appendChild(row.cloneNode(true));t.appendChild(body);}else{const section=table.querySelector(sectionName);if(section)t.appendChild(section.cloneNode(true));}w.appendChild(t);clone.appendChild(w);return w;};
+     const makeTablePart=(sectionName:"thead"|"tbody"|"tfoot",bodyRows?:Element[])=>{const w=document.createElement("div");w.style.width=INVOICE_CAPTURE_WIDTH+"px";w.style.background="#fff";const t=table.cloneNode(false) as HTMLTableElement;t.style.width="100%";t.style.minWidth="0";t.style.maxWidth="100%";const columns=table.querySelector("colgroup");if(columns)t.appendChild(columns.cloneNode(true));if(sectionName==="tbody"){const body=document.createElement("tbody");bodyRows?.forEach(row=>body.appendChild(row.cloneNode(true)));t.appendChild(body);}else{const section=table.querySelector(sectionName);if(section)t.appendChild(section.cloneNode(true));}w.appendChild(t);clone.appendChild(w);return w;};
      const tableHeader=await capture(makeTablePart("thead"));const rows:HTMLCanvasElement[]=[];
-     for(const row of Array.from(table.querySelectorAll("tbody tr")))rows.push(await capture(makeTablePart("tbody",row)));
+     const bodyRows=Array.from(table.querySelectorAll("tbody tr"));
+     for(let index=0;index<bodyRows.length;){
+       const rowSpan=Number(bodyRows[index].querySelector("td")?.getAttribute("rowspan")??1);
+       const group=bodyRows.slice(index,index+Math.max(1,rowSpan));
+       rows.push(await capture(makeTablePart("tbody",group)));
+       index+=group.length;
+     }
      const footerWrap=document.createElement("div");footerWrap.style.width=INVOICE_CAPTURE_WIDTH+"px";footerWrap.style.background="#fff";footerWrap.appendChild(makeTablePart("tfoot"));footerWrap.appendChild(footer.cloneNode(true));clone.appendChild(footerWrap);
      return {header:await capture(header),summary:await capture(summary),tableHeader,rows,footer:await capture(footerWrap)};
    }finally{clone.remove();}
@@ -194,6 +207,10 @@ export function BillPage(){
  if(error&&!invoice)return <ErrorState message={error}/>; if(!invoice)return <LoadingState label="Loading invoice…"/>;
  const shop=invoice.shop ?? invoice.order?.shop ?? null, customer=invoice.customer ?? invoice.order?.customer ?? null;
  const totalQty=invoice.lines.reduce((s,l)=>s+l.quantity,0);
+ const showOrderDate=invoice.lines.some(line=>Boolean(line.orderDate));
+ const showOrderDetails=invoice.lines.some(line=>Boolean(line.description.trim()));
+ const columnWidths=invoiceColumnWidths(showOrderDate,showOrderDetails);
+ const totalColumns=5+(showOrderDate?1:0)+(showOrderDetails?1:0);
 
  return <div className="mx-auto max-w-[1050px] space-y-5">
    <div className="flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
@@ -219,36 +236,41 @@ export function BillPage(){
      </div></div>
 
      <div data-invoice-table-wrap className="mt-2 overflow-x-auto border border-slate-700">
-       <table data-invoice-table className="w-full min-w-[720px] table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
+       <table data-invoice-table className="w-full min-w-[640px] table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
+        <colgroup>{columnWidths.map((width,index)=><col key={index} style={{width}}/>)}</colgroup>
         <thead>
           <tr className="bg-slate-50">
-            <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Image</th>
-            <th className="w-[12%] whitespace-nowrap border border-slate-700 p-1.5 align-middle">Order No</th>
-            <th className="w-[17%] break-words border border-slate-700 p-1.5 align-middle">Order Date &amp; Time</th>
-            <th className="w-[22%] break-words border border-slate-700 p-1.5 align-middle">Order Details</th>
-            <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Size</th>
-            <th className="w-[8%] whitespace-nowrap border border-slate-700 p-1.5 align-middle">Quantity</th>
-            <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Rate Per Piece<br/>(K.D.)</th>
-            <th className="w-[11%] break-words border border-slate-700 p-1.5 align-middle">Total</th>
+            <th className="break-words border border-slate-700 p-1.5 align-middle">Image</th>
+            {showOrderDate&&<th className="break-words border border-slate-700 p-1.5 align-middle">Order Date &amp; Time</th>}
+            {showOrderDetails&&<th className="break-words border border-slate-700 p-1.5 align-middle">Order Details</th>}
+            <th className="break-words border border-slate-700 p-1.5 align-middle">Size</th>
+            <th className="border border-slate-700 p-1.5 align-middle">Quantity</th>
+            <th className="break-words border border-slate-700 p-1.5 align-middle">Rate Per Piece<br/>(K.D.)</th>
+            <th className="break-words border border-slate-700 p-1.5 align-middle">Total</th>
           </tr>
         </thead>
-        <tbody>{invoice.lines.map(line=><tr key={line.id} className="align-middle">
-          <td className="border border-slate-700 p-1 text-center align-middle">{line.imagePath?<img data-invoice-design-image src={resolveMediaUrl(line.imagePath)} className="mx-auto h-12 w-12 max-w-full object-contain" alt="Design"/>:"—"}</td>
-          <td className="whitespace-nowrap border border-slate-700 p-1.5 text-center text-[11px] align-middle">{line.orderNo??line.order?.orderNo??"—"}</td>
-          <td className="break-words border border-slate-700 p-1.5 text-center text-[11px] align-middle">{line.orderDate?new Date(line.orderDate).toLocaleString("en-GB"):"—"}</td>
-          <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.description.replace(/\s*·\s*/g," ").trim() || "—"}</td>
-          <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.sizeBreakdowns?.map(item => item.size).join(", ") || "—"}</td>
-          <td className="break-words border border-slate-700 p-2 text-center">{line.quantity}</td>
-          <td className="break-words border border-slate-700 p-2 text-center">{(line.unitPriceFils/1000).toFixed(3)}</td>
-          <td className="break-words border border-slate-700 p-1.5 text-right align-middle">{(line.totalFils/1000).toFixed(3)}</td>
-        </tr>)}</tbody>
+        <tbody>{invoice.lines.map((line,index)=>{
+          const previous=invoice.lines[index-1];
+          const firstImageRow=Boolean(line.imagePath)&&previous?.imagePath!==line.imagePath;
+          const imageRowSpan=firstImageRow?invoice.lines.slice(index).findIndex((item,offset)=>offset>0&&item.imagePath!==line.imagePath):0;
+          const rowSpan=firstImageRow?(imageRowSpan===-1?invoice.lines.length-index:imageRowSpan):1;
+          return <tr key={line.id} className="align-middle">
+            {(!line.imagePath||firstImageRow)&&<td rowSpan={line.imagePath?rowSpan:1} className="border border-slate-700 p-1 text-center align-middle">{line.imagePath?<img data-invoice-design-image src={resolveMediaUrl(line.imagePath)} className="mx-auto h-14 w-14 max-w-full object-contain" alt="Design"/>:"—"}</td>}
+            {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[11px] align-middle">{line.orderDate?new Date(line.orderDate).toLocaleString("en-GB"):"—"}</td>}
+            {showOrderDetails&&<td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.description.replace(/\s*·\s*/g," ").trim()}</td>}
+            <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.sizeBreakdowns?.map(item => item.size).join(", ") || "—"}</td>
+            <td className="break-words border border-slate-700 p-2 text-center">{line.quantity}</td>
+            <td className="break-words border border-slate-700 p-2 text-center">{(line.unitPriceFils/1000).toFixed(3)}</td>
+            <td className="break-words border border-slate-700 p-1.5 text-right align-middle">{(line.totalFils/1000).toFixed(3)}</td>
+          </tr>;
+        })}</tbody>
         <tfoot>
           <tr>
-            <td colSpan={5} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {totalQty}</td>
+            <td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {totalQty}</td>
             <td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td>
             <td className="border border-slate-700 p-2 text-right font-bold">{(invoice.totalFils/1000).toFixed(3)}</td>
           </tr>
-          <tr><td colSpan={8} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{words(invoice.totalFils)}</td></tr>
+          <tr><td colSpan={totalColumns} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{words(invoice.totalFils)}</td></tr>
         </tfoot>
        </table>
      </div>
