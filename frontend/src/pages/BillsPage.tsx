@@ -50,7 +50,7 @@ type DraftLine = {
 };
 
 const draftImageGroupKey = (line: DraftLine, fallbackKey: string) =>
-  line.orderId ? "order:" + line.orderId : line.imagePreview ? "image:" + line.imagePreview : "line:" + fallbackKey;
+  line.orderId ? "order:" + line.orderId : line.orderNo.trim() ? "order-no:" + line.orderNo.trim().toLowerCase() : "line:" + fallbackKey;
 
 const createDraftLine = (): DraftLine => ({ orderId:"", orderNo:"", description:"", orderDate:"", sizeBreakdowns:[], quantity:"1", rate:"", designId:"", imageFile:null, imagePreview:"", imagePath:"" });
 
