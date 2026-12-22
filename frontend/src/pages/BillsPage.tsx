@@ -49,6 +49,9 @@ type DraftLine = {
   imagePath: string;
 };
 
+const draftImageGroupKey = (line: DraftLine, fallbackKey: string) =>
+  line.orderId ? "order:" + line.orderId : line.imagePreview ? "image:" + line.imagePreview : "line:" + fallbackKey;
+
 const createDraftLine = (): DraftLine => ({ orderId:"", orderNo:"", description:"", orderDate:"", sizeBreakdowns:[], quantity:"1", rate:"", designId:"", imageFile:null, imagePreview:"", imagePath:"" });
 
 export function BillsPage() {
@@ -67,6 +70,7 @@ export function BillsPage() {
   const [modelNo,setModelNo]=useState("");
   const [notes,setNotes]=useState("");
   const [lines,setLines]=useState<DraftLine[]>([createDraftLine()]);
+  const [includeOrderDate,setIncludeOrderDate]=useState(false);
   const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [error,setError]=useState("");
 
   async function load(){
@@ -86,9 +90,9 @@ export function BillsPage() {
       setCustomers(c.data);setShops(s.data);setDesigns(d.data);setOrders(o.data);
       if(existing){
         const invoice=existing.data;
-        setShopId(invoice.shopId);setCustomerId(invoice.customerId);setInvoiceNo(invoice.invoiceNo);setInvoiceDate(new Date(invoice.issuedAt).toISOString().slice(0,10));setSubject(invoice.subject??"");setModelNo(invoice.modelNo??"");setNotes(invoice.notes??"");
+        setShopId(invoice.shopId);setCustomerId(invoice.customerId);setInvoiceNo(invoice.invoiceNo);setInvoiceDate(new Date(invoice.issuedAt).toISOString().slice(0,10));setSubject(invoice.subject??"");setModelNo(invoice.modelNo??"");setNotes(invoice.notes??"");setIncludeOrderDate(invoice.lines.some(line=>Boolean(line.orderDate)));
         setLines(invoice.lines.map(line=>({
-          orderId:line.orderId??"",orderNo:line.orderNo??"",description:line.description.replace(/\s*·\s*/g," ").trim(),orderDate:toLocalDateTime(line.orderDate??line.order?.orderDate??""),
+          orderId:line.orderId??"",orderNo:line.orderNo??"",description:line.description.replace(/\s*·\s*/g," ").trim(),orderDate:toLocalDateTime(line.orderDate??""),
           sizeBreakdowns:line.sizeBreakdowns?.map(item=>({size:item.size,quantity:String(item.quantity),rate:(line.unitPriceFils/1000).toFixed(3)}))??[],
           quantity:String(line.quantity),rate:(line.unitPriceFils/1000).toFixed(3),designId:"",imageFile:null,
           imagePreview:line.imagePath?resolveMediaUrl(line.imagePath):"",imagePath:line.imagePath??"",
@@ -159,8 +163,8 @@ export function BillsPage() {
         lines:valid.flatMap(l=>{
           const imagePath=l.imageFile?undefined:designs.find(d=>d.id===l.designId)?.imagePath||l.imagePath||undefined;
           const sizes=l.sizeBreakdowns.filter(row=>row.size.trim()&&Number(row.quantity)>0);
-          if(l.orderId&&sizes.length)return sizes.map(row=>({orderId:l.orderId,orderNo:l.orderNo.trim()||undefined,orderDate:l.orderDate?new Date(l.orderDate).toISOString():undefined,imagePath,description:l.description.trim(),sizeBreakdowns:[{size:row.size.trim(),quantity:Number(row.quantity)}],quantity:Number(row.quantity),unitPriceFils:fils(row.rate)}));
-          return [{orderId:l.orderId||undefined,orderNo:l.orderNo.trim()||undefined,orderDate:l.orderDate?new Date(l.orderDate).toISOString():undefined,imagePath,description:l.description.trim(),quantity:Number(l.quantity),unitPriceFils:fils(l.rate)}];
+          if(l.orderId&&sizes.length)return sizes.map(row=>({orderId:l.orderId,orderNo:l.orderNo.trim()||undefined,orderDate:includeOrderDate?((l.orderDate||toLocalDateTime(orders.find(order=>order.id===l.orderId)?.orderDate??""))?new Date(l.orderDate||toLocalDateTime(orders.find(order=>order.id===l.orderId)?.orderDate??"")).toISOString():undefined):undefined,imagePath,description:l.description.trim(),sizeBreakdowns:[{size:row.size.trim(),quantity:Number(row.quantity)}],quantity:Number(row.quantity),unitPriceFils:fils(row.rate)}));
+          return [{orderId:l.orderId||undefined,orderNo:l.orderNo.trim()||undefined,orderDate:includeOrderDate?((l.orderDate||toLocalDateTime(orders.find(order=>order.id===l.orderId)?.orderDate??""))?new Date(l.orderDate||toLocalDateTime(orders.find(order=>order.id===l.orderId)?.orderDate??"")).toISOString():undefined):undefined,imagePath,description:l.description.trim(),quantity:Number(l.quantity),unitPriceFils:fils(l.rate)}];
         }),
       };
       failedStep=editingInvoiceId?"Updating invoice via PATCH /api/bills/:id":"Creating invoice via POST /api/bills";
@@ -206,7 +210,7 @@ export function BillsPage() {
         </article>
 
         <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-end justify-between gap-3 border-b border-slate-100 pb-4"><div><h4 className="font-semibold text-navy-900">Bill Items</h4><p className="mt-1 text-xs text-slate-500">Select an existing customer order or enter a legacy order number. Choose an image from Design Library or upload one for each row.</p></div><button type="button" onClick={addLine} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white">+ Add item</button></div>
+          <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-end sm:justify-between"><div><h4 className="font-semibold text-navy-900">Bill Items</h4><p className="mt-1 text-xs text-slate-500">Select an existing customer order or enter a legacy order number. Choose an image from Design Library or upload one for each row.</p><label className="mt-3 inline-flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700"><input type="checkbox" checked={includeOrderDate} onChange={event=>setIncludeOrderDate(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"/><span><span className="block font-semibold">Include Order Date &amp; Time</span><span className="mt-0.5 block font-normal text-slate-500">Fetch the date and time from the selected Order No. and show it on the invoice.</span></span></label></div><button type="button" onClick={addLine} className="self-start rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white sm:self-auto">+ Add item</button></div>
           <div className="mt-4 space-y-4">
             {lines.map((line,i)=><div key={i} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-3">
@@ -216,7 +220,7 @@ export function BillsPage() {
               <div className="space-y-4 p-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">Order number</label>
-                  <input list={`customer-orders-${i}`} value={line.orderNo} onChange={e=>{const value=e.target.value;const match=orders.find(o=>o.customer.id===customerId&&o.orderNo.toLowerCase()===value.trim().toLowerCase());if(match)selectOrder(i,match.id);else{updateLine(i,"orderNo",value);updateLine(i,"orderId","");updateLine(i,"sizeBreakdowns",[]);}}} placeholder="Choose an existing order or type an order number" className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/>
+                  <input list={`customer-orders-${i}`} value={line.orderNo} onChange={e=>{const value=e.target.value;const match=orders.find(o=>o.customer.id===customerId&&o.orderNo.toLowerCase()===value.trim().toLowerCase());if(match)selectOrder(i,match.id);else{updateLine(i,"orderNo",value);updateLine(i,"orderId","");updateLine(i,"orderDate","");updateLine(i,"sizeBreakdowns",[]);}}} placeholder="Choose an existing order or type an order number" className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/>
                   <datalist id={`customer-orders-${i}`}>{orders.filter(o=>o.customer.id===customerId&&o.status!=="CANCELLED").map(o=><option key={o.id} value={o.orderNo}>{o.garment} · {new Date(o.orderDate).toLocaleDateString()}</option>)}</datalist>
                   <p className="mt-1 text-[11px] text-slate-500">{customerId?"Choose from this customer's orders, or type a legacy order number.":"Select a customer above to see their existing orders."}</p>
                 </div>
@@ -227,9 +231,7 @@ export function BillsPage() {
                   <label className="block text-xs font-semibold text-slate-700">Order Details (optional)
                     <input value={line.description} onChange={e=>updateLine(i,"description",e.target.value)} placeholder="Leave blank to hide this column" className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"/>
                   </label>
-                  <label className="block text-xs font-semibold text-slate-700">Order Date &amp; Time (optional)
-                    <input type="datetime-local" value={line.orderDate} onChange={e=>updateLine(i,"orderDate",e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"/>
-                  </label>
+
                 </div>
                 <label className="block text-xs font-semibold text-slate-700">Or upload an image
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>chooseFile(i,e)} className="mt-1.5 block w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2 text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-700"/>
@@ -269,7 +271,7 @@ export function BillsPage() {
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-2 shadow-sm sm:p-3">
           <div className="mb-3 flex items-center justify-between px-2"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Live preview</p><p className="text-sm font-semibold text-navy-900">Customer bill</p></div><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">{editingInvoiceId?"Editing":"Draft"}</span></div>
           <div className="invoice-paper min-w-0 overflow-hidden bg-white p-2 text-[12px] text-slate-900 shadow-sm sm:p-3">
-            {(()=>{const shop=shops.find(s=>s.id===shopId);const customer=customers.find(c=>c.id===customerId);const previewRows=lines.flatMap((l,i)=>l.orderId&&l.sizeBreakdowns.length?l.sizeBreakdowns.filter(row=>row.size.trim()&&Number(row.quantity)>0).map((row,j)=>({key:i+"-"+j,line:l,size:row.size,quantity:Number(row.quantity),rate:Number(row.rate||0),total:Number(row.quantity||0)*Number(row.rate||0)})):Number(l.quantity)>0?[{key:String(i),line:l,size:"—",quantity:Number(l.quantity),rate:Number(l.rate||0),total:Number(l.quantity||0)*Number(l.rate||0)}]:[]);const showOrderDate=previewRows.some(row=>Boolean(row.line.orderDate));const showOrderDetails=previewRows.some(row=>Boolean(row.line.description.trim()));const columnWidths=invoiceColumnWidths(showOrderDate,showOrderDetails);const totalColumns=5+(showOrderDate?1:0)+(showOrderDetails?1:0);return <>
+            {(()=>{const shop=shops.find(s=>s.id===shopId);const customer=customers.find(c=>c.id===customerId);const previewRows=lines.flatMap((l,i)=>l.orderId&&l.sizeBreakdowns.length?l.sizeBreakdowns.filter(row=>row.size.trim()&&Number(row.quantity)>0).map((row,j)=>({key:i+"-"+j,line:l,size:row.size,quantity:Number(row.quantity),rate:Number(row.rate||0),total:Number(row.quantity||0)*Number(row.rate||0)})):Number(l.quantity)>0?[{key:String(i),line:l,size:"—",quantity:Number(l.quantity),rate:Number(l.rate||0),total:Number(l.quantity||0)*Number(l.rate||0)}]:[]);const showOrderDate=includeOrderDate&&previewRows.some(row=>Boolean(row.line.orderDate||orders.find(order=>order.id===row.line.orderId)?.orderDate));const showOrderDetails=previewRows.some(row=>Boolean(row.line.description.trim()));const columnWidths=invoiceColumnWidths(showOrderDate,showOrderDetails);const totalColumns=5+(showOrderDate?1:0)+(showOrderDetails?1:0);return <>
               <InvoiceHeader shop={shop}/>
               <div className="py-2 text-center"><h1 className="text-xl font-bold underline">INVOICE</h1></div>
               <div className="grid gap-3 border-y border-slate-700 py-2 text-sm sm:grid-cols-2">
@@ -289,13 +291,15 @@ export function BillsPage() {
                     <th className="break-words border border-slate-700 p-1.5 align-middle">Total</th>
                   </tr></thead>
                   <tbody>{previewRows.map((row,index)=>{
-                    const previous=previewRows[index-1];
-                    const firstImageRow=Boolean(row.line.imagePreview)&&previous?.line.imagePreview!==row.line.imagePreview;
-                    const imageRowSpan=firstImageRow?previewRows.slice(index).findIndex((item,offset)=>offset>0&&item.line.imagePreview!==row.line.imagePreview):0;
-                    const rowSpan=firstImageRow?(imageRowSpan===-1?previewRows.length-index:imageRowSpan):1;
+                    const groupKey=draftImageGroupKey(row.line,row.key);
+                    const firstImageRow=index===0||draftImageGroupKey(previewRows[index-1].line,previewRows[index-1].key)!==groupKey;
+                    const nextGroupOffset=firstImageRow?previewRows.slice(index).findIndex((item,offset)=>offset>0&&draftImageGroupKey(item.line,item.key)!==groupKey):0;
+                    const rowSpan=firstImageRow?(nextGroupOffset===-1?previewRows.length-index:nextGroupOffset):1;
+                    const groupImage=firstImageRow?previewRows.slice(index,index+rowSpan).find(item=>item.line.imagePreview)?.line.imagePreview:"";
+                    const orderDate=row.line.orderDate||toLocalDateTime(orders.find(order=>order.id===row.line.orderId)?.orderDate??"");
                     return <tr key={row.key} className="align-middle">
-                      {(!row.line.imagePreview||firstImageRow)&&<td rowSpan={row.line.imagePreview?rowSpan:1} className="border border-slate-700 p-1 text-center align-middle">{row.line.imagePreview?<img src={row.line.imagePreview} className="mx-auto h-14 w-14 max-w-full object-contain" alt="Design"/>:"—"}</td>}
-                      {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[12px] align-middle">{row.line.orderDate?new Date(row.line.orderDate).toLocaleString("en-GB"):"—"}</td>}
+                      {firstImageRow&&<td rowSpan={rowSpan} className="border border-slate-700 p-1 text-center align-middle">{groupImage?<img src={groupImage} className="mx-auto h-14 w-14 max-w-full object-contain" alt="Design"/>:"—"}</td>}
+                      {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[12px] align-middle">{orderDate?new Date(orderDate).toLocaleString("en-GB"):"—"}</td>}
                       {showOrderDetails&&<td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.line.description.replace(/\s*·\s*/g," ").trim()}</td>}
                       <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.size}</td>
                       <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.quantity}</td>
