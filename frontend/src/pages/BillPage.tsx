@@ -252,12 +252,13 @@ export function BillPage(){
           </tr>
         </thead>
         <tbody>{invoice.lines.map((line,index)=>{
-          const previous=invoice.lines[index-1];
-          const firstImageRow=Boolean(line.imagePath)&&previous?.imagePath!==line.imagePath;
-          const imageRowSpan=firstImageRow?invoice.lines.slice(index).findIndex((item,offset)=>offset>0&&item.imagePath!==line.imagePath):0;
-          const rowSpan=firstImageRow?(imageRowSpan===-1?invoice.lines.length-index:imageRowSpan):1;
+          const groupKey=invoiceImageGroupKey(line);
+          const firstImageRow=index===0||invoiceImageGroupKey(invoice.lines[index-1])!==groupKey;
+          const nextGroupOffset=firstImageRow?invoice.lines.slice(index).findIndex((item,offset)=>offset>0&&invoiceImageGroupKey(item)!==groupKey):0;
+          const rowSpan=firstImageRow?(nextGroupOffset===-1?invoice.lines.length-index:nextGroupOffset):1;
+          const groupImagePath=firstImageRow?invoice.lines.slice(index,index+rowSpan).find(item=>item.imagePath)?.imagePath:null;
           return <tr key={line.id} className="align-middle">
-            {(!line.imagePath||firstImageRow)&&<td rowSpan={line.imagePath?rowSpan:1} className="border border-slate-700 p-1 text-center align-middle">{line.imagePath?<img data-invoice-design-image src={resolveMediaUrl(line.imagePath)} className="mx-auto h-14 w-14 max-w-full object-contain" alt="Design"/>:"—"}</td>}
+            {firstImageRow&&<td rowSpan={rowSpan} className="border border-slate-700 p-1 text-center align-middle">{groupImagePath?<img data-invoice-design-image src={resolveMediaUrl(groupImagePath)} className="mx-auto h-14 w-14 max-w-full object-contain" alt="Design"/>:"—"}</td>}
             {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[11px] align-middle">{line.orderDate?new Date(line.orderDate).toLocaleString("en-GB"):"—"}</td>}
             {showOrderDetails&&<td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.description.replace(/\s*·\s*/g," ").trim()}</td>}
             <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.sizeBreakdowns?.map(item => item.size).join(", ") || "—"}</td>
