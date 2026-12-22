@@ -22,6 +22,18 @@ const previewAmountWords=(n:number)=>{
 
 const money = (fils: number) => "KWD " + (fils / 1000).toFixed(3);
 const fils = (value: string) => Math.round(Number(value || 0) * 1000);
+const toLocalDateTime = (value: string) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+const invoiceColumnWidths = (showOrderDate: boolean, showOrderDetails: boolean) => {
+  if (showOrderDate && showOrderDetails) return ["13%", "15%", "22%", "11%", "10%", "15%", "14%"];
+  if (showOrderDate) return ["15%", "20%", "17%", "12%", "19%", "17%"];
+  if (showOrderDetails) return ["15%", "26%", "17%", "12%", "15%", "15%"];
+  return ["18%", "22%", "14%", "23%", "23%"];
+};
 
 type DraftLine = {
   orderId: string;
@@ -76,7 +88,7 @@ export function BillsPage() {
         const invoice=existing.data;
         setShopId(invoice.shopId);setCustomerId(invoice.customerId);setInvoiceNo(invoice.invoiceNo);setInvoiceDate(new Date(invoice.issuedAt).toISOString().slice(0,10));setSubject(invoice.subject??"");setModelNo(invoice.modelNo??"");setNotes(invoice.notes??"");
         setLines(invoice.lines.map(line=>({
-          orderId:line.orderId??"",orderNo:line.orderNo??"",description:line.description.replace(/\s*·\s*/g," ").trim(),orderDate:line.orderDate??line.order?.orderDate??"",
+          orderId:line.orderId??"",orderNo:line.orderNo??"",description:line.description.replace(/\s*·\s*/g," ").trim(),orderDate:toLocalDateTime(line.orderDate??line.order?.orderDate??""),
           sizeBreakdowns:line.sizeBreakdowns?.map(item=>({size:item.size,quantity:String(item.quantity),rate:(line.unitPriceFils/1000).toFixed(3)}))??[],
           quantity:String(line.quantity),rate:(line.unitPriceFils/1000).toFixed(3),designId:"",imageFile:null,
           imagePreview:line.imagePath?resolveMediaUrl(line.imagePath):"",imagePath:line.imagePath??"",
@@ -96,7 +108,7 @@ export function BillsPage() {
     const order=orders.find(item=>item.id===orderId);
     setLines(current=>current.map((line,i)=>i===index?{
       ...line,orderId,orderNo:order?.orderNo??"",description:order?.description??line.description,
-      quantity:order?String(order.quantity):line.quantity,orderDate:order?.orderDate??"",
+      quantity:order?String(order.quantity):line.quantity,orderDate:toLocalDateTime(order?.orderDate??""),
       sizeBreakdowns:order?.sizeBreakdowns.map(item=>({size:item.size,quantity:String(item.quantity),rate:""}))??[]
     }:line));
   }
@@ -147,8 +159,8 @@ export function BillsPage() {
         lines:valid.flatMap(l=>{
           const imagePath=l.imageFile?undefined:designs.find(d=>d.id===l.designId)?.imagePath||l.imagePath||undefined;
           const sizes=l.sizeBreakdowns.filter(row=>row.size.trim()&&Number(row.quantity)>0);
-          if(l.orderId&&sizes.length)return sizes.map(row=>({orderId:l.orderId,orderNo:l.orderNo.trim()||undefined,imagePath,description:l.description.trim(),sizeBreakdowns:[{size:row.size.trim(),quantity:Number(row.quantity)}],quantity:Number(row.quantity),unitPriceFils:fils(row.rate)}));
-          return [{orderId:l.orderId||undefined,orderNo:l.orderNo.trim()||undefined,imagePath,description:l.description.trim(),quantity:Number(l.quantity),unitPriceFils:fils(l.rate)}];
+          if(l.orderId&&sizes.length)return sizes.map(row=>({orderId:l.orderId,orderNo:l.orderNo.trim()||undefined,orderDate:l.orderDate?new Date(l.orderDate).toISOString():undefined,imagePath,description:l.description.trim(),sizeBreakdowns:[{size:row.size.trim(),quantity:Number(row.quantity)}],quantity:Number(row.quantity),unitPriceFils:fils(row.rate)}));
+          return [{orderId:l.orderId||undefined,orderNo:l.orderNo.trim()||undefined,orderDate:l.orderDate?new Date(l.orderDate).toISOString():undefined,imagePath,description:l.description.trim(),quantity:Number(l.quantity),unitPriceFils:fils(l.rate)}];
         }),
       };
       failedStep=editingInvoiceId?"Updating invoice via PATCH /api/bills/:id":"Creating invoice via POST /api/bills";
@@ -212,8 +224,11 @@ export function BillsPage() {
                   <label className="block text-xs font-semibold text-slate-700">Design image
                     <select value={line.designId} onChange={e=>selectDesign(i,e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"><option value="">No design selected</option>{designs.filter(d=>d.active&&(!d.customerId||d.customerId===customerId)).map(d=><option key={d.id} value={d.id}>{d.designNo} · {d.name}</option>)}</select>
                   </label>
-                  <label className="block text-xs font-semibold text-slate-700">Description
-                    <input value={line.description} onChange={e=>updateLine(i,"description",e.target.value)} placeholder="e.g. Thobe, Clothes" className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"/>
+                  <label className="block text-xs font-semibold text-slate-700">Order Details (optional)
+                    <input value={line.description} onChange={e=>updateLine(i,"description",e.target.value)} placeholder="Leave blank to hide this column" className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"/>
+                  </label>
+                  <label className="block text-xs font-semibold text-slate-700">Order Date &amp; Time (optional)
+                    <input type="datetime-local" value={line.orderDate} onChange={e=>updateLine(i,"orderDate",e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"/>
                   </label>
                 </div>
                 <label className="block text-xs font-semibold text-slate-700">Or upload an image
@@ -254,7 +269,7 @@ export function BillsPage() {
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-2 shadow-sm sm:p-3">
           <div className="mb-3 flex items-center justify-between px-2"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Live preview</p><p className="text-sm font-semibold text-navy-900">Customer bill</p></div><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">{editingInvoiceId?"Editing":"Draft"}</span></div>
           <div className="invoice-paper min-w-0 overflow-hidden bg-white p-2 text-[12px] text-slate-900 shadow-sm sm:p-3">
-            {(()=>{const shop=shops.find(s=>s.id===shopId);const customer=customers.find(c=>c.id===customerId);const previewRows=lines.flatMap((l,i)=>l.orderId&&l.sizeBreakdowns.length?l.sizeBreakdowns.filter(row=>row.size.trim()&&Number(row.quantity)>0).map((row,j)=>({key:i+"-"+j,line:l,size:row.size,quantity:Number(row.quantity),rate:Number(row.rate||0),total:Number(row.quantity||0)*Number(row.rate||0)})):Number(l.quantity)>0?[{key:String(i),line:l,size:"—",quantity:Number(l.quantity),rate:Number(l.rate||0),total:Number(l.quantity||0)*Number(l.rate||0)}]:[]);return <>
+            {(()=>{const shop=shops.find(s=>s.id===shopId);const customer=customers.find(c=>c.id===customerId);const previewRows=lines.flatMap((l,i)=>l.orderId&&l.sizeBreakdowns.length?l.sizeBreakdowns.filter(row=>row.size.trim()&&Number(row.quantity)>0).map((row,j)=>({key:i+"-"+j,line:l,size:row.size,quantity:Number(row.quantity),rate:Number(row.rate||0),total:Number(row.quantity||0)*Number(row.rate||0)})):Number(l.quantity)>0?[{key:String(i),line:l,size:"—",quantity:Number(l.quantity),rate:Number(l.rate||0),total:Number(l.quantity||0)*Number(l.rate||0)}]:[]);const showOrderDate=previewRows.some(row=>Boolean(row.line.orderDate));const showOrderDetails=previewRows.some(row=>Boolean(row.line.description.trim()));const columnWidths=invoiceColumnWidths(showOrderDate,showOrderDetails);const totalColumns=5+(showOrderDate?1:0)+(showOrderDetails?1:0);return <>
               <InvoiceHeader shop={shop}/>
               <div className="py-2 text-center"><h1 className="text-xl font-bold underline">INVOICE</h1></div>
               <div className="grid gap-3 border-y border-slate-700 py-2 text-sm sm:grid-cols-2">
@@ -262,30 +277,35 @@ export function BillsPage() {
                 <div className="sm:text-right"><p>Invoice Date: {invoiceDate?new Date(invoiceDate+"T12:00:00").toLocaleDateString("en-GB"):"—"}</p><p>Invoice No: {invoiceNo||"Auto"}</p>{modelNo&&<p>Model No: {modelNo}</p>}</div>
               </div>
               <div className="mt-2 overflow-x-auto border border-slate-700">
-                <table className="w-full min-w-[720px] table-fixed border-collapse text-[13px] leading-snug sm:text-[14px]">
+                <table className="w-full min-w-[640px] table-fixed border-collapse text-[13px] leading-snug sm:text-[14px]">
+                  <colgroup>{columnWidths.map((width,index)=><col key={index} style={{width}}/>)}</colgroup>
                   <thead><tr className="bg-slate-50">
-                    <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Image</th>
-                    <th className="w-[12%] whitespace-nowrap border border-slate-700 p-1.5 align-middle">Order No</th>
-                    <th className="w-[17%] break-words border border-slate-700 p-1.5 align-middle">Order Date &amp; Time</th>
-                    <th className="w-[22%] break-words border border-slate-700 p-1.5 align-middle">Order Details</th>
-                    <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Size</th>
-                    <th className="w-[8%] whitespace-nowrap border border-slate-700 p-1.5 align-middle">Quantity</th>
-                    <th className="w-[10%] break-words border border-slate-700 p-1.5 align-middle">Rate Per Piece<br/>(K.D.)</th>
-                    <th className="w-[11%] break-words border border-slate-700 p-1.5 align-middle">Total</th>
+                    <th className="break-words border border-slate-700 p-1.5 align-middle">Image</th>
+                    {showOrderDate&&<th className="break-words border border-slate-700 p-1.5 align-middle">Order Date &amp; Time</th>}
+                    {showOrderDetails&&<th className="break-words border border-slate-700 p-1.5 align-middle">Order Details</th>}
+                    <th className="break-words border border-slate-700 p-1.5 align-middle">Size</th>
+                    <th className="border border-slate-700 p-1.5 align-middle">Quantity</th>
+                    <th className="break-words border border-slate-700 p-1.5 align-middle">Rate Per Piece<br/>(K.D.)</th>
+                    <th className="break-words border border-slate-700 p-1.5 align-middle">Total</th>
                   </tr></thead>
-                  <tbody>{previewRows.map(row=><tr key={row.key} className="align-middle">
-                    <td className="border border-slate-700 p-1 text-center align-middle">{row.line.imagePreview?<img src={row.line.imagePreview} className="mx-auto h-12 w-12 max-w-full object-contain" alt="Design"/>:"—"}</td>
-                    <td className="max-w-0 overflow-hidden text-ellipsis whitespace-nowrap border border-slate-700 p-1 text-center text-[9px] font-medium leading-tight tracking-tight align-middle" title={row.line.orderNo||"—"}>{row.line.orderNo||"—"}</td>
-                    <td className="break-words border border-slate-700 p-1.5 text-center text-[12px] align-middle">{row.line.orderDate?new Date(row.line.orderDate).toLocaleString("en-GB"):"—"}</td>
-                    <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.line.description.replace(/\s*·\s*/g," ").trim()||"—"}</td>
-                    <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.size}</td>
-                    <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.quantity}</td>
-                    <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.rate.toFixed(3)}</td>
-                    <td className="break-words border border-slate-700 p-1.5 text-right align-middle">{row.total.toFixed(3)}</td>
-                  </tr>)}</tbody>
+                  <tbody>{previewRows.map((row,index)=>{
+                    const previous=previewRows[index-1];
+                    const firstImageRow=Boolean(row.line.imagePreview)&&previous?.line.imagePreview!==row.line.imagePreview;
+                    const imageRowSpan=firstImageRow?previewRows.slice(index).findIndex((item,offset)=>offset>0&&item.line.imagePreview!==row.line.imagePreview):0;
+                    const rowSpan=firstImageRow?(imageRowSpan===-1?previewRows.length-index:imageRowSpan):1;
+                    return <tr key={row.key} className="align-middle">
+                      {(!row.line.imagePreview||firstImageRow)&&<td rowSpan={row.line.imagePreview?rowSpan:1} className="border border-slate-700 p-1 text-center align-middle">{row.line.imagePreview?<img src={row.line.imagePreview} className="mx-auto h-14 w-14 max-w-full object-contain" alt="Design"/>:"—"}</td>}
+                      {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[12px] align-middle">{row.line.orderDate?new Date(row.line.orderDate).toLocaleString("en-GB"):"—"}</td>}
+                      {showOrderDetails&&<td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.line.description.replace(/\s*·\s*/g," ").trim()}</td>}
+                      <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.size}</td>
+                      <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.quantity}</td>
+                      <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.rate.toFixed(3)}</td>
+                      <td className="break-words border border-slate-700 p-1.5 text-right align-middle">{row.total.toFixed(3)}</td>
+                    </tr>;
+                  })}</tbody>
                   <tfoot>
-                    <tr><td colSpan={5} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td><td className="border border-slate-700 p-2 text-right font-bold">{(total/1000).toFixed(3)}</td></tr>
-                    <tr><td colSpan={8} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{previewAmountWords(Math.round(total))}</td></tr>
+                    <tr><td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td><td className="border border-slate-700 p-2 text-right font-bold">{(total/1000).toFixed(3)}</td></tr>
+                    <tr><td colSpan={totalColumns} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{previewAmountWords(Math.round(total))}</td></tr>
                   </tfoot>
                 </table>
               </div>
