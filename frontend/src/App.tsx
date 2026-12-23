@@ -17,6 +17,7 @@ import { BillPage } from "./pages/BillPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { UsersPage } from "./pages/UsersPage";
+import { LoginIntoProfileOverlay } from "./components/LoginIntoProfileOverlay";
 
 function ProtectedRoutes() {
   const { user, loading } = useAuth();
@@ -55,6 +56,25 @@ function ProtectedRoutes() {
   </Routes>;
 }
 
+function AppContent() {
+  const { user, justLoggedIn, clearJustLoggedIn } = useAuth();
+  return (
+    <>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<ProtectedRoutes />} />
+      </Routes>
+      {justLoggedIn && user && (
+        <LoginIntoProfileOverlay username={user.name} onDone={clearJustLoggedIn} />
+      )}
+    </>
+  );
+}
+
 export default function App() {
-  return <AuthProvider><Routes><Route path="/login" element={<LoginPage />} /><Route path="*" element={<ProtectedRoutes />} /></Routes></AuthProvider>;
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
 }

@@ -142,6 +142,92 @@ body {
   animation: crmFadeIn 0.22s ease-out;
 }
 
+@keyframes tailorNeedleBob {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  50% { transform: translate(0px, -5px) rotate(-3deg); }
+}
+
+@keyframes tailorNeedleStitch {
+  0%, 100% { transform: translate(0px, -2px) rotate(-6deg); }
+  45% { transform: translate(0px, 9px) rotate(2deg); }
+  65% { transform: translate(0px, 6px) rotate(0deg); }
+}
+
+@keyframes tailorSpoolSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tailorThreadFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes tailorScissorSnip {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  35% { transform: rotate(-18deg) scale(1.08); }
+  70% { transform: rotate(6deg) scale(1.02); }
+}
+
+@keyframes avatarAbsorbPop {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 149, 91, 0); }
+  45% { transform: scale(1.28); box-shadow: 0 0 0 8px rgba(194, 149, 91, 0.35); }
+  75% { transform: scale(0.95); box-shadow: 0 0 0 12px rgba(15, 118, 110, 0.14); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+}
+
+@keyframes portalRingExpand {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+}
+
+.tailor-needle-idle {
+  animation: tailorNeedleBob 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tailor-needle-active {
+  animation: tailorNeedleStitch 0.48s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tailor-spool-spin {
+  animation: tailorSpoolSpin 1.8s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tailor-thread-flow {
+  animation: tailorThreadFlow 0.75s linear infinite;
+}
+
+.tailor-scissor-snip {
+  animation: tailorScissorSnip 0.42s ease-in-out;
+}
+
+.avatar-absorb-pop {
+  animation: avatarAbsorbPop 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portal-ring-expand {
+  animation: portalRingExpand 0.62s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tailor-needle-idle,
+  .tailor-needle-active,
+  .tailor-spool-spin,
+  .tailor-thread-flow,
+  .tailor-scissor-snip,
+  .avatar-absorb-pop,
+  .portal-ring-expand,
+  .crm-fade {
+    animation: none !important;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;

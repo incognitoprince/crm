@@ -69,7 +69,18 @@ export function AppLayout() {
   const userMenuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, justLoggedIn } = useAuth();
+  const [avatarPop, setAvatarPop] = useState(false);
+
+  useEffect(() => {
+    if (!justLoggedIn) return;
+    const start = window.setTimeout(() => setAvatarPop(true), 580);
+    const stop = window.setTimeout(() => setAvatarPop(false), 1150);
+    return () => {
+      window.clearTimeout(start);
+      window.clearTimeout(stop);
+    };
+  }, [justLoggedIn]);
 
   const visibleLinks = useMemo(
     () =>
@@ -468,7 +479,13 @@ export function AppLayout() {
                 onClick={() => setUserMenuOpen((open) => !open)}
                 className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-[#F7F5F0]"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0F766E] text-xs font-bold text-white shadow-sm">
+                <div
+                  data-profile-avatar
+                  className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-full bg-[#0F766E] text-xs font-bold text-white shadow-sm",
+                    avatarPop && "avatar-absorb-pop",
+                  )}
+                >
                   {getInitials(user?.name)}
                 </div>
                 <div className="hidden text-left leading-tight sm:block">
