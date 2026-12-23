@@ -44,6 +44,8 @@ export function InvoiceListingPage() {
   const [shopId, setShopId] = useState("ALL");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
 
   useEffect(() => {
     getBills().then(result => setInvoices(result.data))
@@ -64,6 +66,10 @@ export function InvoiceListingPage() {
       && (!fromDate || date >= fromDate)
       && (!toDate || date <= toDate);
   }), [rows, query, status, shopId, fromDate, toDate]);
+
+  useEffect(() => { setPage(1); }, [query, status, shopId, fromDate, toDate]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   const totals = useMemo(() => ({
     count: rows.length,
@@ -141,7 +147,7 @@ export function InvoiceListingPage() {
             <th className="px-5 py-3.5">Invoice</th><th className="px-4 py-3.5">Customer / Order</th><th className="px-4 py-3.5">Shop</th><th className="px-4 py-3.5">Date</th><th className="px-4 py-3.5 text-right">Total</th><th className="px-4 py-3.5 text-right">Paid</th><th className="px-4 py-3.5 text-right">Balance</th><th className="px-4 py-3.5">Status</th><th className="px-5 py-3.5 text-right">Actions</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
-            {filtered.map(row => <tr key={row.invoice.id} className="transition hover:bg-slate-50/70">
+            {pageRows.map(row => <tr key={row.invoice.id} className="transition hover:bg-slate-50/70">
               <td className="px-5 py-4"><Link to={`/bills/${row.invoice.id}`} className="font-semibold text-[#176b70] hover:underline">{row.invoice.invoiceNo}</Link><p className="mt-1 text-xs text-slate-400">{row.invoice.subject || row.invoice.modelNo || "Customer invoice"}</p></td>
               <td className="px-4 py-4"><p className="font-medium text-slate-800">{row.invoice.customer?.name ?? "—"}</p><p className="mt-1 text-xs text-slate-500">{row.orderNo === "—" ? "No linked order" : row.orderNo}</p></td>
               <td className="px-4 py-4 text-slate-600">{row.invoice.shop?.name ?? "—"}</td>
@@ -156,7 +162,14 @@ export function InvoiceListingPage() {
           </tbody>
         </table>
       </div>
-      <div className="flex flex-col gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>Payment figures are read from the linked order records.</span><span>{filtered.length} invoice{filtered.length === 1 ? "" : "s"}</span></div>
+      <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <span>Showing {filtered.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filtered.length)} of {filtered.length} invoices · 15 per page</span>
+        <div className="flex items-center gap-2">
+          <button type="button" disabled={page===1} onClick={()=>setPage(value=>Math.max(1,value-1))} className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+          <span className="min-w-16 text-center tabular-nums">Page {page} of {pageCount}</span>
+          <button type="button" disabled={page>=pageCount} onClick={()=>setPage(value=>Math.min(pageCount,value+1))} className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+        </div>
+      </div>
     </section>
   </main>;
 }
