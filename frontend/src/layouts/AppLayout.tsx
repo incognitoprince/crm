@@ -262,7 +262,7 @@ export function AppLayout() {
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   cn(
-                    "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all",
+                    "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors duration-150",
                     compact && "justify-center px-0",
                     isActive
                       ? "bg-white/[0.14] text-white shadow-[inset_3px_0_0_#C2955B]"
@@ -375,7 +375,7 @@ export function AppLayout() {
 
       {/* Main Content Area */}
       <div className="flex min-h-screen min-w-0 flex-col">
-        <header className="sticky top-0 z-40 flex h-[68px] items-center gap-2.5 border-b border-[#E6E0D6] bg-white/95 px-4 shadow-[0_1px_6px_rgba(16,52,59,0.03)] backdrop-blur sm:gap-3.5 sm:px-6">
+        <header className="sticky top-0 z-40 flex h-[68px] items-center gap-2.5 border-b border-[#E6E0D6] bg-white px-4 shadow-[0_1px_6px_rgba(16,52,59,0.03)] sm:gap-3.5 sm:px-6">
           <button
             type="button"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
