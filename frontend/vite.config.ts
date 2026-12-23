@@ -12,8 +12,8 @@ export default defineConfig({
         name: "Tailoring CRM",
         short_name: "TailoringCRM",
         description: "Tailoring CRM for shops in Kuwait",
-        theme_color: "#1e3a5f",
-        background_color: "#f8f5f0",
+        theme_color: "#10343B",
+        background_color: "#F7F5F0",
         display: "standalone",
         start_url: "/",
         icons: [

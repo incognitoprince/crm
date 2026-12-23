@@ -20,7 +20,16 @@ import { UsersPage } from "./pages/UsersPage";
 
 function ProtectedRoutes() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen grid place-items-center bg-[#f5f9fd] text-sm text-slate-500">Loading…</div>;
+  if (loading) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#F7F5F0] text-sm text-[#546B6E]">
+        <div className="flex flex-col items-center gap-3">
+          <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#0F766E]/20 border-t-[#0F766E]" />
+          <span>Loading Tailoring CRM…</span>
+        </div>
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/login" replace />;
   return <Routes>
     <Route element={<AppLayout />}>
