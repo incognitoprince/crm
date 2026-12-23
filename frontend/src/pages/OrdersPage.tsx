@@ -184,10 +184,10 @@ export function OrdersPage() {
           <button
             type="button"
             onClick={() => navigate("/orders/new")}
-            className="crm-btn-primary h-10 px-4 text-xs sm:text-sm"
+            className="crm-btn-primary h-10 px-4 text-xs sm:text-sm md:hidden"
           >
             <Plus className="h-4 w-4" />
-            New order
+            New Order
           </button>
         </div>
       </div>

@@ -158,9 +158,9 @@ export function DashboardPage() {
             <FileText className="h-4 w-4" />
             Invoices
           </Link>
-          <Link to="/orders/new" className="crm-btn-primary h-10 px-4 text-xs sm:text-sm">
+          <Link to="/orders/new" className="crm-btn-primary h-10 px-4 text-xs sm:text-sm md:hidden">
             <Plus className="h-4 w-4" />
-            Create Order
+            New Order
           </Link>
         </div>
       </section>
