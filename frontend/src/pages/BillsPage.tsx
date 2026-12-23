@@ -50,7 +50,7 @@ type DraftLine = {
 };
 
 const draftImageGroupKey = (line: DraftLine, fallbackKey: string) =>
-  line.orderId ? "order:" + line.orderId : line.orderNo.trim() ? "order-no:" + line.orderNo.trim().toLowerCase() : "line:" + fallbackKey;
+  line.orderId ? "order:" + line.orderId + ":image:" + (line.imagePath || line.designId || line.description.trim()) : line.orderNo.trim() ? "order-no:" + line.orderNo.trim().toLowerCase() + ":image:" + (line.imagePath || line.designId || line.description.trim()) : "line:" + fallbackKey;
 
 const createDraftLine = (): DraftLine => ({ orderId:"", orderNo:"", description:"", orderDate:"", sizeBreakdowns:[], quantity:"1", rate:"", designId:"", imageFile:null, imagePreview:"", imagePath:"" });
 
@@ -111,11 +111,29 @@ export function BillsPage() {
   }
   function selectOrder(index:number,orderId:string){
     const order=orders.find(item=>item.id===orderId);
-    setLines(current=>current.map((line,i)=>i===index?{
-      ...line,orderId,orderNo:order?.orderNo??"",description:order?.description??line.description,
-      quantity:order?String(order.quantity):line.quantity,orderDate:toLocalDateTime(order?.orderDate??""),
-      sizeBreakdowns:order?.sizeBreakdowns.map(item=>({size:item.size,quantity:String(item.quantity),rate:""}))??[]
-    }:line));
+    if(!order)return;
+    const orderDesigns=order.designs??[];
+    const sections=orderDesigns.length?orderDesigns.map(orderDesign=>{
+      const imagePath=orderDesign.imagePath??orderDesign.design?.imagePath??"";
+      const assignments=orderDesign.assignments??[];
+      const sizeRows=assignments.length
+        ? Array.from(assignments.reduce((map,assignment)=>{const key=assignment.size.trim();map.set(key,(map.get(key)??0)+assignment.quantity);return map;},new Map<string,number>()).entries()).map(([size,quantity])=>({size,quantity:String(quantity),rate:""}))
+        : order.sizeBreakdowns.map(item=>({size:item.size,quantity:String(item.quantity),rate:""}));
+      return {
+        ...createDraftLine(),orderId,orderNo:order.orderNo,
+        description:(orderDesign.notes?.trim()||orderDesign.designName?.trim()||orderDesign.design?.name?.trim()||order.description||""),
+        orderDate:toLocalDateTime(order.orderDate),sizeBreakdowns:sizeRows,
+        quantity:String(assignments.reduce((sum,assignment)=>sum+assignment.quantity,0)||order.quantity),
+        designId:orderDesign.designId??orderDesign.design?.id??"",
+        imagePath,imagePreview:imagePath?resolveMediaUrl(imagePath):"",
+      };
+    }):[{
+      ...createDraftLine(),orderId,orderNo:order.orderNo,description:order.description,
+      quantity:String(order.quantity),orderDate:toLocalDateTime(order.orderDate),
+      sizeBreakdowns:order.sizeBreakdowns.map(item=>({size:item.size,quantity:String(item.quantity),rate:""})),
+    }];
+    setLines(current=>[...current.slice(0,index),...sections,...current.slice(index+1)]);
+    setActiveOrderDropdown(null);
   }
   function updateSizeBreakdown(index:number,rowIndex:number,key:"size"|"quantity"|"rate",value:string){
     setLines(current=>current.map((line,i)=>i===index?{...line,sizeBreakdowns:line.sizeBreakdowns.map((row,j)=>j===rowIndex?{...row,[key]:value}:row)}:line));
