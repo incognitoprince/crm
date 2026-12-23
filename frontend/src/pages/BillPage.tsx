@@ -10,8 +10,8 @@ import type { Invoice } from "../types";
 
 const date=(v:string)=>new Date(v).toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"});
 const INVOICE_CAPTURE_WIDTH = 794; // A4 width at 96 CSS DPI.
-const invoiceImageGroupKey = (line: { id?: string; orderId?: string | null; orderNo?: string | null; imagePath?: string | null }) =>
-  line.orderId ? "order:" + line.orderId : line.orderNo?.trim() ? "order-no:" + line.orderNo.trim().toLowerCase() : "line:" + (line.id ?? "");
+const invoiceImageGroupKey = (line: { id?: string; orderId?: string | null; orderNo?: string | null; imagePath?: string | null; description?: string | null }) =>
+  line.orderId ? "order:" + line.orderId + ":image:" + (line.imagePath || line.description?.trim() || line.id || "") : line.orderNo?.trim() ? "order-no:" + line.orderNo.trim().toLowerCase() + ":image:" + (line.imagePath || line.description?.trim() || line.id || "") : "line:" + (line.id ?? "");
 const invoiceColumnWidths = (showOrderDate: boolean, showOrderDetails: boolean) => {
   if (showOrderDate && showOrderDetails) return ["13%", "15%", "22%", "11%", "10%", "15%", "14%"];
   if (showOrderDate) return ["15%", "20%", "17%", "12%", "19%", "17%"];
