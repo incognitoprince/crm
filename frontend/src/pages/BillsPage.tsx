@@ -71,6 +71,7 @@ export function BillsPage() {
   const [notes,setNotes]=useState("");
   const [lines,setLines]=useState<DraftLine[]>([createDraftLine()]);
   const [includeOrderDate,setIncludeOrderDate]=useState(false);
+  const [activeOrderDropdown,setActiveOrderDropdown]=useState<number|null>(null);
   const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [error,setError]=useState("");
 
   async function load(){
@@ -220,8 +221,13 @@ export function BillsPage() {
               <div className="space-y-4 p-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">Order number</label>
-                  <input list={`customer-orders-${i}`} value={line.orderNo} onChange={e=>{const value=e.target.value;const match=orders.find(o=>o.customer.id===customerId&&o.orderNo.toLowerCase()===value.trim().toLowerCase());if(match)selectOrder(i,match.id);else{updateLine(i,"orderNo",value);updateLine(i,"orderId","");updateLine(i,"orderDate","");updateLine(i,"sizeBreakdowns",[]);}}} placeholder="Choose an existing order or type an order number" className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/>
-                  <datalist id={`customer-orders-${i}`}>{orders.filter(o=>o.customer.id===customerId&&o.status!=="CANCELLED").map(o=><option key={o.id} value={o.orderNo}>{o.garment} · {new Date(o.orderDate).toLocaleDateString()}</option>)}</datalist>
+                  <div className="relative mt-1.5">
+                    <input value={line.orderNo} onFocus={()=>setActiveOrderDropdown(i)} onChange={e=>{const value=e.target.value;setActiveOrderDropdown(i);const match=orders.find(o=>o.customer.id===customerId&&o.orderNo.toLowerCase()===value.trim().toLowerCase());if(match)selectOrder(i,match.id);else{updateLine(i,"orderNo",value);updateLine(i,"orderId","");updateLine(i,"orderDate","");updateLine(i,"sizeBreakdowns",[]);}}} placeholder="Choose an existing order or type an order number" className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/>
+                    {activeOrderDropdown===i&&customerId&&<div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto overscroll-contain rounded-lg border border-slate-700 bg-slate-900 py-1 text-white shadow-xl" role="listbox" aria-label="Customer orders">
+                      {orders.filter(o=>o.customer.id===customerId&&o.status!=="CANCELLED"&&(!line.orderNo.trim()||o.orderNo.toLowerCase().includes(line.orderNo.trim().toLowerCase()))).sort((a,b)=>new Date(b.orderDate).getTime()-new Date(a.orderDate).getTime()).map(o=><button key={o.id} type="button" role="option" aria-selected={line.orderId===o.id} onMouseDown={event=>event.preventDefault()} onClick={()=>{selectOrder(i,o.id);setActiveOrderDropdown(null);}} className="block w-full border-b border-slate-700 px-3 py-2 text-left last:border-0 hover:bg-slate-700"><span className="block text-sm font-semibold">{o.orderNo}</span><span className="block text-xs text-slate-300">{o.garment} · {new Date(o.orderDate).toLocaleDateString()}</span></button>)}
+                      {orders.filter(o=>o.customer.id===customerId&&o.status!=="CANCELLED"&&(!line.orderNo.trim()||o.orderNo.toLowerCase().includes(line.orderNo.trim().toLowerCase()))).length===0&&<p className="px-3 py-3 text-xs text-slate-300">No matching orders. You can type a legacy order number.</p>}
+                    </div>}
+                  </div>
                   <p className="mt-1 text-[11px] text-slate-500">{customerId?"Choose from this customer's orders, or type a legacy order number.":"Select a customer above to see their existing orders."}</p>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -298,9 +304,9 @@ export function BillsPage() {
                     const groupImage=firstImageRow?previewRows.slice(index,index+rowSpan).find(item=>item.line.imagePreview)?.line.imagePreview:"";
                     const orderDate=row.line.orderDate||toLocalDateTime(orders.find(order=>order.id===row.line.orderId)?.orderDate??"");
                     return <tr key={row.key} className="align-middle">
-                      {firstImageRow&&<td rowSpan={rowSpan} className="border border-slate-700 p-1 text-center align-middle">{groupImage?<img src={groupImage} className="mx-auto h-14 w-14 max-w-full object-contain" alt="Design"/>:"—"}</td>}
+                      {firstImageRow&&<td rowSpan={rowSpan} className="border border-slate-700 p-1 text-center align-middle">{groupImage?<img src={groupImage} className="mx-auto h-28 w-full max-w-full object-contain" alt="Design"/>:"—"}</td>}
                       {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[12px] align-middle">{orderDate?new Date(orderDate).toLocaleString("en-GB"):"—"}</td>}
-                      {showOrderDetails&&<td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.line.description.replace(/\s*·\s*/g," ").trim()}</td>}
+                      {showOrderDetails&&firstImageRow&&<td rowSpan={rowSpan} className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.line.description.replace(/\s*·\s*/g," ").trim()}</td>}
                       <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.size}</td>
                       <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.quantity}</td>
                       <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.rate.toFixed(3)}</td>
