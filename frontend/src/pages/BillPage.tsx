@@ -258,9 +258,9 @@ export function BillPage(){
           const rowSpan=firstImageRow?(nextGroupOffset===-1?invoice.lines.length-index:nextGroupOffset):1;
           const groupImagePath=firstImageRow?invoice.lines.slice(index,index+rowSpan).find(item=>item.imagePath)?.imagePath:null;
           return <tr key={line.id} className="align-middle">
-            {firstImageRow&&<td rowSpan={rowSpan} className="border border-slate-700 p-1 text-center align-middle">{groupImagePath?<img data-invoice-design-image src={resolveMediaUrl(groupImagePath)} className="mx-auto h-14 w-14 max-w-full object-contain" alt="Design"/>:"—"}</td>}
+            {firstImageRow&&<td rowSpan={rowSpan} className="border border-slate-700 p-1 text-center align-middle">{groupImagePath?<img data-invoice-design-image src={resolveMediaUrl(groupImagePath)} className="mx-auto h-32 w-full max-w-full object-contain" alt="Design"/>:"—"}</td>}
             {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[11px] align-middle">{line.orderDate?new Date(line.orderDate).toLocaleString("en-GB"):"—"}</td>}
-            {showOrderDetails&&<td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.description.replace(/\s*·\s*/g," ").trim()}</td>}
+            {showOrderDetails&&firstImageRow&&<td rowSpan={rowSpan} className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.description.replace(/\s*·\s*/g," ").trim()}</td>}
             <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.sizeBreakdowns?.map(item => item.size).join(", ") || "—"}</td>
             <td className="break-words border border-slate-700 p-2 text-center">{line.quantity}</td>
             <td className="break-words border border-slate-700 p-2 text-center">{(line.unitPriceFils/1000).toFixed(3)}</td>
