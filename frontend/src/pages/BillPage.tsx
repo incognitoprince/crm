@@ -144,10 +144,12 @@ export function BillPage(){
    clone.style.boxSizing="border-box";clone.style.position="absolute";clone.style.left="-100000px";clone.style.top="0";clone.style.margin="0";clone.style.overflow="visible";clone.style.backgroundColor="#fff";
    const wrap=clone.querySelector<HTMLElement>("[data-invoice-table-wrap]");if(wrap){wrap.style.overflow="visible";wrap.style.width="100%";}
    const table=clone.querySelector<HTMLTableElement>("[data-invoice-table]");if(!table)throw new Error("Invoice table is missing");
-   table.style.width="100%";table.style.minWidth="0";table.style.maxWidth="100%";table.style.tableLayout="fixed";table.style.borderCollapse="collapse";
+   table.style.width="100%";table.style.minWidth="0";table.style.maxWidth="100%";table.style.tableLayout="fixed";table.style.borderCollapse="collapse";table.style.fontSize="14px";table.style.lineHeight="1.35";
    const widths=invoiceColumnWidths(showOrderDate,showOrderDetails);
    table.querySelectorAll<HTMLElement>("colgroup col").forEach((column,index)=>{if(widths[index])column.style.width=widths[index];});
-   table.querySelectorAll("thead tr, tbody tr").forEach(row=>row.querySelectorAll<HTMLElement>("th,td").forEach(cell=>{cell.style.maxWidth="none";cell.style.overflowWrap="break-word";cell.style.wordBreak="normal";cell.style.whiteSpace="normal";}));
+   table.querySelectorAll("thead tr, tbody tr, tfoot tr").forEach(row=>row.querySelectorAll<HTMLElement>("th,td").forEach(cell=>{cell.style.maxWidth="none";cell.style.overflowWrap="anywhere";cell.style.wordBreak="normal";cell.style.whiteSpace="normal";cell.style.fontSize="14px";cell.style.lineHeight="1.35";cell.style.padding="7px 6px";cell.style.verticalAlign="middle";}));
+   table.querySelectorAll<HTMLElement>("tbody td:nth-child(2)").forEach(cell=>{cell.style.fontSize="13px";});
+   clone.querySelectorAll<HTMLElement>("[data-invoice-design-image]").forEach(image=>{image.style.height="88px";image.style.maxHeight="88px";image.style.objectFit="contain";});
    clone.querySelectorAll<HTMLElement>("[data-invoice-nowrap]").forEach(el=>{el.style.whiteSpace="normal";el.style.overflowWrap="break-word";el.style.wordBreak="normal";});
    document.body.appendChild(clone);
    try{
@@ -181,6 +183,8 @@ export function BillPage(){
      const imageHeight=(canvas:HTMLCanvasElement)=>canvas.height*contentWidth/canvas.width;
      let y=margin;
      const addCanvas=(canvas:HTMLCanvasElement)=>{const h=imageHeight(canvas);pdf.addImage(canvas.toDataURL("image/jpeg",0.96),"JPEG",margin,y,contentWidth,h);y+=h;};
+     const firstPageHeight=imageHeight(parts.header)+imageHeight(parts.summary)+imageHeight(parts.tableHeader);
+     if(firstPageHeight>bottom-margin)throw new Error("The invoice header and table heading exceed the printable page area. Please shorten unusually long header details.");
      addCanvas(parts.header);addCanvas(parts.summary);addCanvas(parts.tableHeader);
      for(const row of parts.rows){const h=imageHeight(row);if(y+h>bottom){pdf.addPage();y=margin;addCanvas(parts.tableHeader);}if(y+h>bottom)throw new Error("An invoice row is taller than the available PDF page height");addCanvas(row);}
      const footerHeight=imageHeight(parts.footer);if(y+footerHeight>bottom){pdf.addPage();y=margin;}if(y+footerHeight>bottom)throw new Error("Invoice totals and signatures do not fit together on one page");addCanvas(parts.footer);
