@@ -121,11 +121,8 @@ body {
     padding: 0 !important;
     background: #fff !important;
     box-shadow: none !important;
-    /* Fit the complete invoice, including the signature captions, inside
-       the printable A4 height. Expand the layout width by the inverse scale
-       so the visual width remains unchanged after scaling. */
-    width: 108.6957% !important;
-    transform: scale(0.92) !important;
+    width: 100% !important;
+    transform: none !important;
     transform-origin: top left !important;
   }
 
@@ -156,8 +153,8 @@ body {
     max-width: 100% !important;
     table-layout: fixed !important;
     border-collapse: collapse !important;
-    font-size: 10px !important;
-    line-height: 1.25 !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
   }
 
   .invoice-printable [data-invoice-table] th,
@@ -167,14 +164,21 @@ body {
     white-space: normal !important;
     overflow-wrap: anywhere !important;
     word-break: normal !important;
-    padding: 4px 3px !important;
+    padding: 6px 5px !important;
     vertical-align: middle !important;
   }
 
-  .invoice-printable [data-invoice-table] th:nth-child(2),
   .invoice-printable [data-invoice-table] td:nth-child(2) {
-    font-size: 9px !important;
-    letter-spacing: -0.15px;
+    font-size: 12px !important;
+    letter-spacing: 0;
+  }
+
+  .invoice-printable [data-invoice-table] thead {
+    display: table-header-group !important;
+  }
+
+  .invoice-printable [data-invoice-table] tfoot {
+    display: table-footer-group !important;
   }
 
   .invoice-printable tr,
