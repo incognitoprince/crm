@@ -24,6 +24,7 @@ import { getBills, getCustomers, getDesigns, getOrders } from "../services/api";
 import type { Customer, Design, Invoice, Order } from "../types";
 import { cn } from "../utils/cn";
 import { getInitials, humanize } from "../utils/format";
+import { SidebarScene } from "../components/SidebarScene";
 
 type NavItem = {
   to: string;
@@ -309,6 +310,8 @@ export function AppLayout() {
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
           {renderNavGroups(sidebarCollapsed)}
         </nav>
+
+        <SidebarScene pathname={location.pathname} compact={sidebarCollapsed} />
       </aside>
 
       {/* Mobile Navigation Drawer */}
@@ -348,7 +351,8 @@ export function AppLayout() {
             <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
               {renderNavGroups(false, () => setMobileMenuOpen(false))}
             </nav>
-            <div className="border-t border-white/10 px-5 py-4">
+            <SidebarScene pathname={location.pathname} />
+            <div className="border-t border-white/10 px-5 py-3.5">
               <p className="text-xs font-medium text-white/90">{user?.name ?? "User"}</p>
               <p className="mt-0.5 text-[11px] text-[#8FB3B8]">
                 {roleDisplay[user?.role ?? "STAFF"]} · KWD

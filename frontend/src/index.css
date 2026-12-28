@@ -259,6 +259,50 @@ body {
   animation: dashLivePulse 2s ease-out infinite;
 }
 
+@keyframes sceneIn {
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes sceneBarWave { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1); } }
+@keyframes sceneArmPoint { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes sceneTapeWrap { 0%, 100% { stroke-dashoffset: 38; } 50% { stroke-dashoffset: 0; } }
+@keyframes scenePencilWrite { 0%, 100% { transform: translate(0, 0) rotate(-18deg); } 33% { transform: translate(6px, 0) rotate(-12deg); } 66% { transform: translate(2px, 5px) rotate(-18deg); } }
+@keyframes sceneLineDraw { 0% { stroke-dashoffset: 24; } 60%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 24; } }
+@keyframes sceneNeedleBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+@keyframes sceneSeamSlide { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes sceneSwatchFanL { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(-24deg); } }
+@keyframes sceneSwatchFanR { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(22deg); } }
+@keyframes sceneCoinDrop { 0% { transform: translateY(-9px); opacity: 0; } 35% { opacity: 1; } 75% { transform: translateY(3px); opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
+@keyframes scenePaperPrint { 0% { transform: translateY(-10px); opacity: 0.4; } 45%, 80% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(2px); opacity: 0.85; } }
+@keyframes sceneAwningSway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+@keyframes sceneGlowPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes sceneSnipTool { 0%, 100% { transform: rotate(0deg); } 35% { transform: rotate(-16deg); } 65% { transform: rotate(8deg); } }
+@keyframes sceneShieldPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+@keyframes sceneHeadNod { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(5deg); } }
+@keyframes sceneFloatSoft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+.scene-enter { animation: sceneIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.scene-bar-1 { transform-origin: bottom; transform-box: fill-box; animation: sceneBarWave 1.8s ease-in-out infinite; }
+.scene-bar-2 { transform-origin: bottom; transform-box: fill-box; animation: sceneBarWave 1.8s ease-in-out 0.3s infinite; }
+.scene-bar-3 { transform-origin: bottom; transform-box: fill-box; animation: sceneBarWave 1.8s ease-in-out 0.6s infinite; }
+.scene-point { transform-origin: 36px 46px; animation: sceneArmPoint 2.2s ease-in-out infinite; }
+.scene-tape { stroke-dasharray: 38; animation: sceneTapeWrap 2.6s ease-in-out infinite; }
+.scene-pencil { transform-origin: center; transform-box: fill-box; animation: scenePencilWrite 1.7s ease-in-out infinite; }
+.scene-line { stroke-dasharray: 24; animation: sceneLineDraw 2.2s ease-in-out infinite; }
+.scene-line-2 { stroke-dasharray: 24; animation: sceneLineDraw 2.2s ease-in-out 0.5s infinite; }
+.scene-needle { animation: sceneNeedleBob 0.55s ease-in-out infinite; }
+.scene-seam { animation: sceneSeamSlide 1s linear infinite; }
+.scene-sw-l { transform-origin: 76px 56px; animation: sceneSwatchFanL 3.2s ease-in-out infinite; }
+.scene-sw-r { transform-origin: 76px 56px; animation: sceneSwatchFanR 3.2s ease-in-out infinite; }
+.scene-coin { animation: sceneCoinDrop 2s ease-in infinite; }
+.scene-paper { animation: scenePaperPrint 2.6s ease-in-out infinite; }
+.scene-awning { animation: sceneAwningSway 2.8s ease-in-out infinite; }
+.scene-glow { animation: sceneGlowPulse 2.2s ease-in-out infinite; }
+.scene-snip { transform-origin: center; transform-box: fill-box; animation: sceneSnipTool 1.8s ease-in-out infinite; }
+.scene-shield { transform-origin: center; transform-box: fill-box; animation: sceneShieldPulse 2.4s ease-in-out infinite; }
+.scene-nod { transform-origin: center bottom; transform-box: fill-box; animation: sceneHeadNod 2.6s ease-in-out infinite; }
+.scene-float { animation: sceneFloatSoft 2.6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .tailor-needle-idle,
   .tailor-needle-active,
@@ -270,6 +314,27 @@ body {
   .dash-rise,
   .dash-bar-grow,
   .dash-live-pulse,
+  .scene-enter,
+  .scene-bar-1,
+  .scene-bar-2,
+  .scene-bar-3,
+  .scene-point,
+  .scene-tape,
+  .scene-pencil,
+  .scene-line,
+  .scene-line-2,
+  .scene-needle,
+  .scene-seam,
+  .scene-sw-l,
+  .scene-sw-r,
+  .scene-coin,
+  .scene-paper,
+  .scene-awning,
+  .scene-glow,
+  .scene-snip,
+  .scene-shield,
+  .scene-nod,
+  .scene-float,
   .crm-fade {
     animation: none !important;
   }
