@@ -309,21 +309,6 @@ export function AppLayout() {
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
           {renderNavGroups(sidebarCollapsed)}
         </nav>
-
-        <div className="border-t border-white/10 px-4 py-4">
-          {!sidebarCollapsed ? (
-            <div className="rounded-xl bg-white/[0.06] px-3.5 py-3">
-              <p className="text-[11px] font-semibold text-white/90">
-                {user?.role === "ADMIN" ? "Owner Workspace" : roleDisplay[user?.role ?? "STAFF"]}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#8FB3B8]">Kuwait · KWD Billing</p>
-            </div>
-          ) : (
-            <div className="flex justify-center">
-              <span className="text-[10px] font-semibold tracking-wider text-[#8FB3B8]">KWD</span>
-            </div>
-          )}
-        </div>
       </aside>
 
       {/* Mobile Navigation Drawer */}
