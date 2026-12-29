@@ -210,7 +210,7 @@ export function CustomerDetailPage() {
             className="grid gap-3 sm:grid-cols-2"
           >
             <input name="name" required defaultValue={customer.name} placeholder="Name" className="h-10 px-3 text-sm" />
-            <input name="phone" required defaultValue={customer.phone} placeholder="Phone" className="h-10 px-3 text-sm" />
+            <input name="phone" defaultValue={customer.phone ?? ""} placeholder="Phone (optional)" className="h-10 px-3 text-sm" />
             <input name="email" defaultValue={customer.email ?? ""} placeholder="Email" className="h-10 px-3 text-sm" />
             <select name="shopId" defaultValue={customer.shop?.id ?? ""} className="h-10 px-3 text-sm">
               <option value="">No branch</option>
