@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { login as loginRequest, getMe, logout as logoutRequest } from "../services/api";
 import type { AuthUser } from "../types";
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
+  justLoggedIn: boolean;
+  clearJustLoggedIn: () => void;
   login: (username: string, password: string, rememberMe: boolean) => Promise<void>;
   logout: () => void;
 }
@@ -14,6 +16,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [justLoggedIn, setJustLoggedIn] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -35,14 +38,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(username: string, password: string, rememberMe: boolean) {
     const result = await loginRequest(username, password, rememberMe);
+    setJustLoggedIn(true);
     setUser(result.data.user);
   }
 
+  const clearJustLoggedIn = useCallback(() => {
+    setJustLoggedIn(false);
+  }, []);
+
   function logout() {
+    setJustLoggedIn(false);
     void logoutRequest().catch(() => undefined).finally(() => setUser(null));
   }
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, loading, justLoggedIn, clearJustLoggedIn, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
