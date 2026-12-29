@@ -43,6 +43,7 @@ export function getCustomers(q = "") { return request<{ data: Customer[] }>("/ap
 export function getCustomer(id: string) { return request<{ data: CustomerDetail }>("/api/customers/" + id); }
 export function createCustomer(data: { name: string; phone: string; email?: string; address?: string; notes?: string; shopId?: string | null }) { return request<{ data: Customer }>("/api/customers", { method: "POST", body: JSON.stringify(data) }); }
 export function updateCustomer(id: string, data: { name?: string; phone?: string; email?: string; address?: string; notes?: string; shopId?: string | null }) { return request<{ data: Customer }>("/api/customers/" + id, { method: "PATCH", body: JSON.stringify(data) }); }
+export function deactivateCustomer(id: string) { return request<void>("/api/customers/" + id, { method: "DELETE" }); }
 
 export function getShops() { return request<{ data: Shop[] }>("/api/shops"); }
 export function createShop(data: { name: string; area: string; phone?: string; whatsapp?: string; email?: string; arabicName?: string; englishName?: string; address?: string; logoUrl?: string }) { return request<{ data: Shop }>("/api/shops", { method: "POST", body: JSON.stringify(data) }); }
