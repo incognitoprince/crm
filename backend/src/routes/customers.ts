@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../config/prisma.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { adminOnly } from "../middleware/auth.js";
 
 const router = Router();
 const idSchema = z.string().trim().min(1).max(100);
@@ -19,11 +20,11 @@ const customerSchema = z.object({
 router.get("/", asyncHandler(async (req, res) => {
   const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
   const customers = await prisma.customer.findMany({
-    where: q ? { OR: [
+    where: { status: "ACTIVE", ...(q ? { OR: [
       { name: { contains: q, mode: "insensitive" } },
       { phone: { contains: q } },
       { customerNo: { contains: q, mode: "insensitive" } },
-    ] } : undefined,
+    ] } : {}) },
     include: { shop: true, _count: { select: { orders: true } } },
     orderBy: { createdAt: "desc" },
     take: 100,
@@ -79,6 +80,16 @@ router.patch("/:id", asyncHandler(async (req, res) => {
   }).catch(() => null);
   if (!customer) throw new AppError("Customer not found", 404, "CUSTOMER_NOT_FOUND");
   res.json({ data: customer });
+}));
+
+
+router.delete("/:id", adminOnly, asyncHandler(async (req, res) => {
+  const customer = await prisma.customer.update({
+    where: { id: req.params.id },
+    data: { status: "INACTIVE" },
+  }).catch(() => null);
+  if (!customer) throw new AppError("Customer not found", 404, "CUSTOMER_NOT_FOUND");
+  res.status(204).send();
 }));
 
 export { router as customersRouter };
