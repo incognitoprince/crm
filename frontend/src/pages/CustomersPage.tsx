@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { MessageCircle, Phone, Plus, Search, Users } from "lucide-react";
+import { MessageCircle, Phone, Plus, Search, Trash2, Users } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
 import { LoadingState } from "../components/LoadingState";
-import { createCustomer, getCustomers, getShops } from "../services/api";
+import { createCustomer, deactivateCustomer, getCustomers, getShops } from "../services/api";
 import type { Customer, Shop } from "../types";
 import { cleanField, getInitials } from "../utils/format";
 
@@ -19,6 +19,7 @@ export function CustomersPage() {
   const [shopId, setShopId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingCustomerId, setDeletingCustomerId] = useState<string | null>(null);
 
   const load = (query = q) =>
     getCustomers(query)
@@ -42,6 +43,24 @@ export function CustomersPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
+
+  async function handleDeactivate(customer: Customer) {
+    const confirmed = window.confirm(
+      `Disable customer "${customer.name}"? Their details, orders, measurements, designs, and invoices will be retained. The customer will be hidden from the active customer list.`,
+    );
+    if (!confirmed) return;
+
+    setError("");
+    setDeletingCustomerId(customer.id);
+    try {
+      await deactivateCustomer(customer.id);
+      await load(q);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to disable customer");
+    } finally {
+      setDeletingCustomerId(null);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -230,6 +249,16 @@ export function CustomersPage() {
                                 </a>
                               </>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => void handleDeactivate(c)}
+                              disabled={deletingCustomerId === c.id}
+                              aria-label={`Disable ${c.name}`}
+                              title="Disable customer"
+                              className="rounded-lg border border-[#E6E0D6] p-1.5 text-[#9B4B43] transition hover:border-[#B94A48] hover:bg-[#FFF4F2] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         </td>
                       </tr>
