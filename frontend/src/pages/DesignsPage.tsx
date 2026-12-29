@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, Edit3, Image as ImageIcon, Plus, Search, Shirt, Users } from "lucide-react";
+import { useAuth } from "../auth/AuthContext";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
 import { GarmentSelect } from "../components/GarmentSelect";
 import { LoadingState } from "../components/LoadingState";
 import {
   createDesign,
+  createGarment,
   getCustomers,
   getDesigns,
   getGarments,
@@ -18,6 +20,7 @@ import type { Customer, Design, Garment } from "../types";
 import { cleanField, getInitials } from "../utils/format";
 
 export function DesignsPage() {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [designs, setDesigns] = useState<Design[]>([]);
@@ -29,6 +32,9 @@ export function DesignsPage() {
   const [designNo, setDesignNo] = useState("");
   const [name, setName] = useState("");
   const [garment, setGarment] = useState("");
+  const [showGarmentForm, setShowGarmentForm] = useState(false);
+  const [newGarmentName, setNewGarmentName] = useState("");
+  const [addingGarment, setAddingGarment] = useState(false);
   const [description, setDescription] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -68,6 +74,8 @@ export function DesignsPage() {
     setDesignNo("");
     setName("");
     setGarment("");
+    setShowGarmentForm(false);
+    setNewGarmentName("");
     setDescription("");
     setImage(null);
     setError("");
@@ -81,6 +89,8 @@ export function DesignsPage() {
     setDesignNo(design.designNo);
     setName(design.name);
     setGarment(design.garmentMaster?.name ?? design.garment);
+    setShowGarmentForm(false);
+    setNewGarmentName("");
     setDescription(design.description ?? "");
     setImage(null);
     setError("");
@@ -90,6 +100,31 @@ export function DesignsPage() {
   function closeForm() {
     setShowAdd(false);
     setEditingDesign(null);
+    setShowGarmentForm(false);
+    setNewGarmentName("");
+  }
+
+  async function handleAddGarment() {
+    const trimmed = newGarmentName.trim();
+    if (!trimmed) return;
+    setAddingGarment(true);
+    setError("");
+    try {
+      const result = await createGarment({ name: trimmed });
+      setGarments((current) => {
+        const without = current.filter((item) => item.id !== result.data.id);
+        return [...without, result.data].sort(
+          (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
+        );
+      });
+      setGarment(result.data.name);
+      setNewGarmentName("");
+      setShowGarmentForm(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to add garment");
+    } finally {
+      setAddingGarment(false);
+    }
   }
 
   async function submit(e: FormEvent) {
@@ -258,7 +293,18 @@ export function DesignsPage() {
                 />
               </label>
               <div className="text-xs font-semibold text-[#465B5E]">
-                <span className="block">Garment</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span>Garment</span>
+                  {user?.role === "ADMIN" && (
+                    <button
+                      type="button"
+                      onClick={() => setShowGarmentForm((v) => !v)}
+                      className="text-xs font-semibold text-[#0F766E] hover:underline"
+                    >
+                      {showGarmentForm ? "Cancel" : "+ Add garment"}
+                    </button>
+                  )}
+                </div>
                 <GarmentSelect
                   className="mt-1"
                   required
@@ -270,6 +316,31 @@ export function DesignsPage() {
                   }
                   onError={setError}
                 />
+                {showGarmentForm && (
+                  <div className="mt-2 flex gap-2 rounded-xl border border-[#E6E0D6] bg-[#FAF9F6] p-2.5">
+                    <input
+                      autoFocus
+                      value={newGarmentName}
+                      onChange={(e) => setNewGarmentName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void handleAddGarment();
+                        }
+                      }}
+                      placeholder="New garment name"
+                      className="h-9 min-w-0 flex-1 bg-white px-3 text-sm"
+                    />
+                    <button
+                      type="button"
+                      disabled={addingGarment || !newGarmentName.trim()}
+                      onClick={() => void handleAddGarment()}
+                      className="crm-btn-primary h-9 px-3.5 text-xs"
+                    >
+                      {addingGarment ? "Adding…" : "Add"}
+                    </button>
+                  </div>
+                )}
               </div>
               <label className="text-xs font-semibold text-[#465B5E]">
                 Design image
