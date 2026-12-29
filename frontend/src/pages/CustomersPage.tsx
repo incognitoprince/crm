@@ -97,10 +97,9 @@ export function CustomersPage() {
             className="h-10 px-3.5 text-sm"
           />
           <input
-            required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="Phone (+965 …)"
+            placeholder="Phone (optional)"
             className="h-10 px-3.5 text-sm"
           />
           <select
