@@ -11,6 +11,7 @@ import {
   getMasters,
   getShops,
 } from "../services/api";
+import { GarmentSelect } from "../components/GarmentSelect";
 import type { Customer, Design, Garment, GarmentType, Master, Shop } from "../types";
 
 
@@ -240,10 +241,16 @@ export function NewOrderPage() {
             <span>Garment</span>
             <button type="button" onClick={() => setShowGarmentForm(v => !v)} className="text-xs font-medium text-navy-900 hover:underline">+ Add garment</button>
           </div>
-          <select value={garment} onChange={e => setGarment(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
-            <option value="">Choose garment…</option>
-            {garments.map(g => <option key={g.id} value={g.name}>{g.name}</option>)}
-          </select>
+          <GarmentSelect
+            className="mt-1"
+            garments={garments}
+            value={garment}
+            onChange={(val) => setGarment(val as GarmentType)}
+            onDeleted={(deleted) =>
+              setGarments((current) => current.filter((item) => item.id !== deleted.id))
+            }
+            onError={setError}
+          />
           {showGarmentForm && <div className="mt-2 flex gap-2 rounded-lg bg-slate-50 p-3">
             <input autoFocus value={newGarmentName} onChange={e => setNewGarmentName(e.target.value)} placeholder="New garment name" className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" />
             <button type="button" onClick={addGarment} className="rounded-md bg-emerald-700 px-3 py-2 text-sm font-medium text-white">Add</button>

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, Edit3, Image as ImageIcon, Plus, Search, Shirt, Users } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
+import { GarmentSelect } from "../components/GarmentSelect";
 import { LoadingState } from "../components/LoadingState";
 import {
   createDesign,
@@ -256,24 +257,20 @@ export function DesignsPage() {
                   className="mt-1 h-10 w-full px-3 text-sm"
                 />
               </label>
-              <label className="text-xs font-semibold text-[#465B5E]">
-                Garment
-                <select
+              <div className="text-xs font-semibold text-[#465B5E]">
+                <span className="block">Garment</span>
+                <GarmentSelect
+                  className="mt-1"
                   required
+                  garments={garments.filter((item) => item.active)}
                   value={garment}
-                  onChange={(e) => setGarment(e.target.value)}
-                  className="mt-1 h-10 w-full px-3 text-sm"
-                >
-                  <option value="">Choose garment…</option>
-                  {garments
-                    .filter((item) => item.active)
-                    .map((item) => (
-                      <option key={item.id} value={item.name}>
-                        {item.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
+                  onChange={setGarment}
+                  onDeleted={(deleted) =>
+                    setGarments((current) => current.filter((item) => item.id !== deleted.id))
+                  }
+                  onError={setError}
+                />
+              </div>
               <label className="text-xs font-semibold text-[#465B5E]">
                 Design image
                 <input

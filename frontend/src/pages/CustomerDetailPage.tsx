@@ -4,6 +4,7 @@ import { ArrowLeft, Edit3, MessageCircle, Phone, Plus, Ruler } from "lucide-reac
 import { useAuth } from "../auth/AuthContext";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
+import { GarmentSelect } from "../components/GarmentSelect";
 import { LoadingState } from "../components/LoadingState";
 import { OrderStatusBadge } from "../components/StatusBadge";
 import {
@@ -269,18 +270,16 @@ export function CustomerDetailPage() {
                       + Add garment
                     </button>
                   </div>
-                  <select
+                  <GarmentSelect
+                    className="mt-1"
+                    garments={garments}
                     value={garment}
-                    onChange={(e) => selectMeasurementGarment(e.target.value)}
-                    className="mt-1 h-10 w-full bg-white px-3 text-sm"
-                  >
-                    <option value="">Choose garment…</option>
-                    {garments.map((g) => (
-                      <option key={g.id} value={g.name}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={selectMeasurementGarment}
+                    onDeleted={(deleted) =>
+                      setGarments((current) => current.filter((item) => item.id !== deleted.id))
+                    }
+                    onError={setError}
+                  />
                   {showGarmentForm && (
                     <div className="mt-2 flex gap-2 rounded-xl bg-white p-2">
                       <input

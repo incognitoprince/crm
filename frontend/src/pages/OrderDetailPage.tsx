@@ -16,6 +16,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { ErrorState } from "../components/ErrorState";
+import { GarmentSelect } from "../components/GarmentSelect";
 import { LoadingState } from "../components/LoadingState";
 import { DueBadge, OrderStatusBadge } from "../components/StatusBadge";
 import {
@@ -374,20 +375,20 @@ export function OrderDetailPage() {
                 ))}
               </select>
             </label>
-            <label className="text-xs font-semibold text-[#465B5E]">
-              Garment
-              <select
+            <div className="text-xs font-semibold text-[#465B5E]">
+              <span className="block">Garment</span>
+              <GarmentSelect
+                className="mt-1"
+                garments={garments}
                 value={garmentDraft}
-                onChange={(e) => setGarmentDraft(e.target.value)}
-                className="mt-1 h-10 w-full px-3 text-sm"
-              >
-                {garments.map((item) => (
-                  <option key={item.id} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={setGarmentDraft}
+                onDeleted={(deleted) =>
+                  setGarments((current) => current.filter((item) => item.id !== deleted.id))
+                }
+                onError={setError}
+                placeholder="Choose garment…"
+              />
+            </div>
             <label className="text-xs font-semibold text-[#465B5E]">
               Order date &amp; time
               <input
