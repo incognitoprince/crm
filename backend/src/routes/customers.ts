@@ -9,7 +9,7 @@ const idSchema = z.string().trim().min(1).max(100);
 
 const customerSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  phone: z.string().trim().min(6).max(30),
+  phone: z.string().trim().max(30).optional(),
   email: z.string().email().optional().or(z.literal("")),
   address: z.string().trim().max(250).optional().nullable(),
   notes: z.string().trim().max(1000).optional().nullable(),
@@ -57,6 +57,7 @@ router.post("/", asyncHandler(async (req, res) => {
   const customer = await prisma.customer.create({
     data: {
       ...input,
+      phone: input.phone || "",
       email: input.email || null,
       customerNo: "CUST-" + String(1001 + count).padStart(4, "0"),
     },
