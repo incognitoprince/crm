@@ -17,11 +17,25 @@ export interface Master { id: string; name: string; phone?: string | null; shopI
 export interface MasterAssignment { id: string; masterId: string; orderId?: string | null; size: string; quantity: number; notes?: string | null; startedAt?: string | null; completedAt?: string | null; master: Master; order?: { id: string; orderNo: string; customer: { name: string }; garment: GarmentType; quantity: number; status?: OrderStatus } | null; orderDesignId?: string | null; orderDesign?: { order: { id: string; orderNo: string; customer: { name: string }; garment: GarmentType; quantity: number }; design?: Design | null; designName?: string | null } | null; }
 export interface OrderDesign { id: string; orderId: string; designId?: string | null; designName?: string | null; imagePath?: string | null; design?: Design | null; notes?: string | null; assignments: MasterAssignment[]; }
 export type PaymentMethod = "CASH" | "CARD" | "BANK_TRANSFER" | "OTHER";
-export interface Payment { id: string; orderId: string; amountFils: number; method: PaymentMethod; reference?: string | null; notes?: string | null; receivedAt: string; createdAt: string; order: { id: string; orderNo: string; customer: Customer; shop?: Shop | null }; }
+export interface Payment {
+  id: string;
+  orderId?: string | null;
+  invoiceId?: string | null;
+  amountFils: number;
+  method: PaymentMethod;
+  reference?: string | null;
+  notes?: string | null;
+  receivedAt: string;
+  createdAt: string;
+  order?: { id: string; orderNo: string; customer: Customer; shop?: Shop | null } | null;
+  invoice?: { id: string; invoiceNo: string; totalFils: number; paidAmountFils: number; paymentStatus: "UNPAID" | "PARTIAL" | "PAID"; customer?: Customer | null; shop?: Shop | null } | null;
+}
 export interface Invoice {
   id: string; invoiceNo: string; shopId: string; customerId: string; orderId?: string | null;
-  subject?: string | null; modelNo?: string | null; modelImagePath?: string | null; totalFils: number; notes?: string | null;
-  issuedAt: string; shop?: Shop | null; customer?: Customer | null; order?: (Order & { payments?: Payment[] }) | null; lines: InvoiceLine[];
+  subject?: string | null; modelNo?: string | null; modelImagePath?: string | null; totalFils: number;
+  paidAmountFils?: number; paymentStatus?: "UNPAID" | "PARTIAL" | "PAID";
+  notes?: string | null; issuedAt: string; shop?: Shop | null; customer?: Customer | null;
+  order?: (Order & { payments?: Payment[] }) | null; lines: InvoiceLine[]; payments?: Payment[];
 }
 export interface InvoiceLine { id: string; orderId?: string | null; orderNo?: string | null; imagePath?: string | null; orderDate?: string | null; description: string; sizeBreakdowns?: Array<{ size: string; quantity: number }> | null; quantity: number; unitPriceFils: number; totalFils: number; order?: Order | null; }
 
@@ -56,6 +70,26 @@ export interface Order {
   linkedInvoices?: OrderInvoiceSummary[];
 }
 export interface CustomerDetail extends Customer { measurements: Measurement[]; orders: Order[]; }
+export interface DashboardInvoiceSummary {
+  totalCount: number;
+  paidCount: number;
+  partialCount: number;
+  unpaidCount: number;
+  totalFils: number;
+  paidFils: number;
+  balanceFils: number;
+  pendingInvoices: Array<{
+    id: string;
+    invoiceNo: string;
+    orderNo: string | null;
+    customerName: string;
+    totalFils: number;
+    paidAmountFils: number;
+    balanceFils: number;
+    paymentStatus: "UNPAID" | "PARTIAL" | "PAID";
+    issuedAt: string;
+  }>;
+}
 export interface DashboardSummary {
   customers: number;
   orders: number;
@@ -68,6 +102,7 @@ export interface DashboardSummary {
   paidFils: number;
   outstandingFils: number;
   delayed: number;
+  invoiceSummary?: DashboardInvoiceSummary;
   shops: Array<{ id: string; name: string; area: string; customers: number; orders: number; completed: number; pending: number; inProgress: number; revenueFils: number }>;
   orderStatus: Record<OrderStatus, number>;
   upcomingDeliveries: Array<{ id: string; orderNo: string; customerName: string; garment: string; deliveryDate: string | null; status: OrderStatus }>;

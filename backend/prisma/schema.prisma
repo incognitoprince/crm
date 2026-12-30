@@ -279,8 +279,10 @@ enum PaymentMethod {
 
 model Payment {
   id String @id @default(cuid())
-  orderId String
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId String?
+  order Order? @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  invoiceId String?
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   amountFils Int
   method PaymentMethod
   reference String?
@@ -289,6 +291,7 @@ model Payment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([orderId])
+  @@index([invoiceId])
   @@index([receivedAt])
 }
 
@@ -303,11 +306,14 @@ model Invoice {
   modelNo String?
   modelImagePath String?
   totalFils Int @default(0)
+  paidAmountFils Int @default(0)
+  paymentStatus PaymentStatus @default(UNPAID)
   notes String?
   shop Shop? @relation(fields: [shopId], references: [id], onDelete: Restrict)
   customer Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
   order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
   lines InvoiceLine[]
+  payments Payment[]
   issuedAt DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

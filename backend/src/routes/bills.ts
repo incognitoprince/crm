@@ -3,11 +3,20 @@ import { z } from "zod";
 import { prisma } from "../config/prisma.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../middleware/errorHandler.js";
-import { invoiceAccess } from "../middleware/auth.js";
+import { adminOnly, invoiceAccess } from "../middleware/auth.js";
 import { imageUpload, saveValidatedImage, deleteStoredImage } from "../utils/imageUpload.js";
 
 const router = Router();
 router.use(invoiceAccess);
+
+const computePaymentStatus = (totalFils: number, paidAmountFils: number) =>
+  paidAmountFils <= 0 ? "UNPAID" : paidAmountFils >= totalFils ? "PAID" : "PARTIAL";
+
+const amountsSchema = z.object({
+  totalFils: z.coerce.number().int().nonnegative().max(1000000000).optional(),
+  paidAmountFils: z.coerce.number().int().nonnegative().max(1000000000).optional(),
+  note: z.string().trim().max(500).optional(),
+});
 
 const lineSchema = z.object({
   orderId: z.string().optional().nullable(),
@@ -36,10 +45,11 @@ const include = {
   customer: true,
   lines: { include: { order: { include: { customer: true, shop: true, sizeBreakdowns: true } } }, orderBy: { createdAt: "asc" } },
   order: { include: { customer: true, shop: true, payments: { orderBy: { receivedAt: "asc" } }, sizeBreakdowns: true } },
+  payments: { orderBy: { receivedAt: "desc" } },
 } as const;
 
 router.get("/", asyncHandler(async (_req, res) => {
-  const invoices = await prisma.invoice.findMany({ include, orderBy: { issuedAt: "desc" }, take: 200 });
+  const invoices = await prisma.invoice.findMany({ include, orderBy: { issuedAt: "desc" }, take: 1000 });
   res.json({ data: invoices });
 }));
 
@@ -76,11 +86,55 @@ router.post("/", asyncHandler(async (req, res) => {
       modelNo: input.modelNo ?? null,
       notes: input.notes ?? null,
       totalFils,
+      paidAmountFils: 0,
+      paymentStatus: "UNPAID",
       lines: { create: input.lines.map(line => { const linkedOrder = orders.find(order => order.id === line.orderId); const sizeBreakdowns = line.sizeBreakdowns ?? linkedOrder?.sizeBreakdowns.map(item => ({ size: item.size, quantity: item.quantity })); return { orderId: line.orderId ?? null, orderNo: linkedOrder?.orderNo ?? line.orderNo ?? null, imagePath: line.imagePath ?? null, description: line.description, ...(sizeBreakdowns?.length ? { sizeBreakdowns } : {}), quantity: line.quantity, unitPriceFils: line.unitPriceFils, totalFils: line.quantity * line.unitPriceFils, orderDate: line.orderDate ? new Date(line.orderDate) : null }; }) },
     },
     include,
   });
   res.status(201).json({ data: invoice });
+}));
+
+router.patch("/:id/amounts", adminOnly, asyncHandler(async (req, res) => {
+  const input = amountsSchema.parse(req.body);
+  if (input.totalFils === undefined && input.paidAmountFils === undefined) {
+    throw new AppError("Provide totalFils or paidAmountFils to update", 400, "NO_FIELDS_TO_UPDATE");
+  }
+
+  const updated = await prisma.$transaction(async tx => {
+    const existing = await tx.invoice.findUnique({ where: { id: req.params.id } });
+    if (!existing) throw new AppError("Invoice not found", 404, "INVOICE_NOT_FOUND");
+
+    const nextTotal = input.totalFils ?? existing.totalFils;
+    const nextPaid = input.paidAmountFils ?? existing.paidAmountFils;
+    const diff = nextPaid - existing.paidAmountFils;
+
+    if (diff !== 0) {
+      await tx.payment.create({
+        data: {
+          invoiceId: existing.id,
+          orderId: existing.orderId ?? null,
+          amountFils: diff,
+          method: "OTHER",
+          reference: "Manual edit",
+          notes: input.note || (diff > 0 ? "Manual paid amount adjustment" : "Manual paid amount reduction"),
+          receivedAt: new Date(),
+        },
+      });
+    }
+
+    return tx.invoice.update({
+      where: { id: existing.id },
+      data: {
+        totalFils: nextTotal,
+        paidAmountFils: nextPaid,
+        paymentStatus: computePaymentStatus(nextTotal, nextPaid),
+      },
+      include,
+    });
+  });
+
+  res.json({ data: updated });
 }));
 
 
@@ -113,6 +167,7 @@ router.patch("/:id", asyncHandler(async (req, res) => {
       modelNo: input.modelNo ?? null,
       notes: input.notes ?? null,
       totalFils,
+      paymentStatus: computePaymentStatus(totalFils, existing.paidAmountFils),
       lines: {
         deleteMany: {},
         create: input.lines.map(line => {

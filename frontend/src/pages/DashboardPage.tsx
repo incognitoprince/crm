@@ -18,7 +18,7 @@ import { useAuth } from "../auth/AuthContext";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
 import { LoadingState } from "../components/LoadingState";
-import { DueBadge, OrderStatusBadge } from "../components/StatusBadge";
+import { DueBadge, OrderStatusBadge, PaymentStatusBadge } from "../components/StatusBadge";
 import { getDashboardSummary, resolveMediaUrl } from "../services/api";
 import type { DashboardSummary, OrderStatus } from "../types";
 import { formatDate, formatKwd, getDueMeta, ORDER_STATUSES, STATUS_META } from "../utils/format";
@@ -305,6 +305,113 @@ export function DashboardPage() {
           </Link>
         ))}
       </section>
+
+      {/* Invoice Payment Status */}
+      {data.invoiceSummary && (
+        <section
+          style={{ animationDelay: "100ms" }}
+          className="dash-rise crm-card rounded-2xl p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-[#132A2E]">Invoice payment status</h3>
+              <p className="mt-0.5 text-xs text-[#64787B]">
+                Live Paid, Partially paid, and Unpaid invoice breakdown — click a card to filter Payments
+              </p>
+            </div>
+            <Link
+              to="/payments"
+              className="group inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:underline"
+            >
+              Open Payments
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+
+          {data.invoiceSummary.totalFils > 0 && (
+            <div className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-[#EFEBE4]">
+              {data.invoiceSummary.paidFils > 0 && (
+                <div
+                  className="h-full bg-emerald-600 transition-all duration-300"
+                  style={{
+                    width: `${Math.max(2, Math.round((data.invoiceSummary.paidFils / data.invoiceSummary.totalFils) * 100))}%`,
+                  }}
+                  title={`Collected: ${formatKwd(data.invoiceSummary.paidFils)}`}
+                />
+              )}
+              {data.invoiceSummary.balanceFils > 0 && (
+                <div
+                  className="h-full bg-rose-500 transition-all duration-300"
+                  style={{
+                    width: `${Math.max(2, Math.round((data.invoiceSummary.balanceFils / data.invoiceSummary.totalFils) * 100))}%`,
+                  }}
+                  title={`Pending: ${formatKwd(data.invoiceSummary.balanceFils)}`}
+                />
+              )}
+            </div>
+          )}
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Link
+              to="/payments?status=PAID"
+              className="rounded-xl border border-[#E6E0D6] bg-[#FAF9F6] p-3.5 transition hover:border-emerald-400 hover:bg-emerald-50/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#5D7276]">Paid invoices</span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 tabular-nums">
+                  {data.invoiceSummary.paidCount}
+                </span>
+              </div>
+              <p className="mt-1.5 text-base font-bold text-emerald-700 tabular-nums">
+                {formatKwd(data.invoiceSummary.paidFils)}
+              </p>
+            </Link>
+
+            <Link
+              to="/payments?status=PARTIAL"
+              className="rounded-xl border border-[#E6E0D6] bg-[#FAF9F6] p-3.5 transition hover:border-amber-400 hover:bg-amber-50/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#5D7276]">Partially paid</span>
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 tabular-nums">
+                  {data.invoiceSummary.partialCount}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs text-[#64787B]">View partial balances →</p>
+            </Link>
+
+            <Link
+              to="/payments?status=UNPAID"
+              className="rounded-xl border border-[#E6E0D6] bg-[#FAF9F6] p-3.5 transition hover:border-rose-400 hover:bg-rose-50/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#5D7276]">Unpaid invoices</span>
+                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800 tabular-nums">
+                  {data.invoiceSummary.unpaidCount}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs text-[#64787B]">View unpaid invoices →</p>
+            </Link>
+
+            <Link
+              to="/payments"
+              className="rounded-xl border border-[#E6E0D6] bg-[#FAF9F6] p-3.5 transition hover:border-[#0F766E]/40 hover:bg-[#E8F5F3]/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#5D7276]">Total pending balance</span>
+                <span className="rounded-full bg-[#E8F5F3] px-2 py-0.5 text-[11px] font-bold text-[#0F766E] tabular-nums">
+                  {data.invoiceSummary.totalFils > 0
+                    ? `${Math.round((data.invoiceSummary.paidFils / data.invoiceSummary.totalFils) * 100)}%`
+                    : "0%"}
+                </span>
+              </div>
+              <p className="mt-1.5 text-base font-bold text-rose-700 tabular-nums">
+                {formatKwd(data.invoiceSummary.balanceFils)}
+              </p>
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Analytics Row */}
       <section className="grid gap-4 lg:grid-cols-12">
@@ -602,72 +709,148 @@ export function DashboardPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-[#132A2E]">Pending payments</h3>
-              <p className="mt-0.5 text-xs text-[#64787B]">Orders with open KWD balance</p>
+              <h3 className="text-sm font-semibold text-[#132A2E]">
+                {data.invoiceSummary ? "Pending invoices" : "Pending payments"}
+              </h3>
+              <p className="mt-0.5 text-xs text-[#64787B]">
+                {data.invoiceSummary
+                  ? "Unpaid & partially paid invoices"
+                  : "Orders with open KWD balance"}
+              </p>
             </div>
             <span className="text-sm font-bold text-rose-700 tabular-nums">
-              {formatKwd(data.outstandingFils)}
+              {formatKwd(data.invoiceSummary ? data.invoiceSummary.balanceFils : data.outstandingFils)}
             </span>
           </div>
 
           <div className="mt-4 space-y-2.5">
-            {data.pendingPayments.map((payment, idx) => {
-              const pct =
-                payment.totalAmountFils > 0
-                  ? Math.min(100, Math.round((payment.paidAmountFils / payment.totalAmountFils) * 100))
-                  : 0;
-              return (
-                <div
-                  key={payment.id}
-                  className="rounded-xl border border-[#EEE9E0] p-3.5 transition-colors duration-150 hover:border-[#D6CEC1] hover:bg-[#FAF9F6]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#132A2E]">
-                        {payment.customerName}
-                      </p>
-                      <p className="text-xs text-[#64787B] tabular-nums">{payment.orderNo}</p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-bold text-rose-700 tabular-nums">
-                        {formatKwd(payment.outstandingFils)}
-                      </p>
-                      <p className="text-[11px] text-[#738689] tabular-nums">
-                        of {formatKwd(payment.totalAmountFils)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-2.5 flex items-center gap-2.5">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#EFEBE4]">
-                      <div
-                        className="dash-bar-grow h-full rounded-full bg-emerald-600"
-                        style={{
-                          width: `${pct}%`,
-                          animationDelay: `${260 + idx * 45}ms`,
-                        }}
-                      />
-                    </div>
-                    <span className="text-[11px] font-medium text-[#64787B] tabular-nums">
-                      {pct}% paid
-                    </span>
-                    <Link
-                      to={`/payments?orderId=${payment.id}`}
-                      className="text-xs font-semibold text-[#0F766E] hover:underline"
+            {data.invoiceSummary ? (
+              data.invoiceSummary.pendingInvoices.length ? (
+                data.invoiceSummary.pendingInvoices.map((inv, idx) => {
+                  const pct =
+                    inv.totalFils > 0
+                      ? Math.min(100, Math.round((inv.paidAmountFils / inv.totalFils) * 100))
+                      : 0;
+                  return (
+                    <div
+                      key={inv.id}
+                      className="rounded-xl border border-[#EEE9E0] p-3.5 transition-colors duration-150 hover:border-[#D6CEC1] hover:bg-[#FAF9F6]"
                     >
-                      Record
-                    </Link>
-                  </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="truncate text-sm font-semibold text-[#132A2E]">
+                              {inv.customerName}
+                            </p>
+                            <PaymentStatusBadge status={inv.paymentStatus} />
+                          </div>
+                          <p className="mt-0.5 text-xs text-[#64787B] tabular-nums">
+                            {inv.invoiceNo}
+                            {inv.orderNo ? ` · ${inv.orderNo}` : " · Manual"}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-bold text-rose-700 tabular-nums">
+                            {formatKwd(inv.balanceFils)}
+                          </p>
+                          <p className="text-[11px] text-[#738689] tabular-nums">
+                            of {formatKwd(inv.totalFils)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-2.5 flex items-center gap-2.5">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#EFEBE4]">
+                          <div
+                            className="dash-bar-grow h-full rounded-full bg-emerald-600"
+                            style={{
+                              width: `${pct}%`,
+                              animationDelay: `${260 + idx * 45}ms`,
+                            }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium text-[#64787B] tabular-nums">
+                          {pct}% paid
+                        </span>
+                        <Link
+                          to={`/payments?invoiceId=${inv.id}`}
+                          className="text-xs font-semibold text-[#0F766E] hover:underline"
+                        >
+                          Pay
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="py-6">
+                  <EmptyState
+                    title="All invoices settled"
+                    description="There are no unpaid or partially paid invoices right now."
+                    icon={<CheckCircle2 className="h-5 w-5" />}
+                  />
                 </div>
-              );
-            })}
-            {!data.pendingPayments.length && (
-              <div className="py-6">
-                <EmptyState
-                  title="All payments settled"
-                  description="There are no outstanding balances across active orders."
-                  icon={<CheckCircle2 className="h-5 w-5" />}
-                />
-              </div>
+              )
+            ) : (
+              <>
+                {data.pendingPayments.map((payment, idx) => {
+                  const pct =
+                    payment.totalAmountFils > 0
+                      ? Math.min(100, Math.round((payment.paidAmountFils / payment.totalAmountFils) * 100))
+                      : 0;
+                  return (
+                    <div
+                      key={payment.id}
+                      className="rounded-xl border border-[#EEE9E0] p-3.5 transition-colors duration-150 hover:border-[#D6CEC1] hover:bg-[#FAF9F6]"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#132A2E]">
+                            {payment.customerName}
+                          </p>
+                          <p className="text-xs text-[#64787B] tabular-nums">{payment.orderNo}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-bold text-rose-700 tabular-nums">
+                            {formatKwd(payment.outstandingFils)}
+                          </p>
+                          <p className="text-[11px] text-[#738689] tabular-nums">
+                            of {formatKwd(payment.totalAmountFils)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-2.5 flex items-center gap-2.5">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#EFEBE4]">
+                          <div
+                            className="dash-bar-grow h-full rounded-full bg-emerald-600"
+                            style={{
+                              width: `${pct}%`,
+                              animationDelay: `${260 + idx * 45}ms`,
+                            }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium text-[#64787B] tabular-nums">
+                          {pct}% paid
+                        </span>
+                        <Link
+                          to={`/payments?orderId=${payment.id}`}
+                          className="text-xs font-semibold text-[#0F766E] hover:underline"
+                        >
+                          Record
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+                {!data.pendingPayments.length && (
+                  <div className="py-6">
+                    <EmptyState
+                      title="All payments settled"
+                      description="There are no outstanding balances across active orders."
+                      icon={<CheckCircle2 className="h-5 w-5" />}
+                    />
+                  </div>
+                )}
+              </>
             )}
           </div>
         </article>

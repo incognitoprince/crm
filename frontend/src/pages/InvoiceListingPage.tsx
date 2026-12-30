@@ -27,21 +27,11 @@ const dateLabel = (value: string) =>
 function paymentFor(
   invoice: Invoice,
 ): Pick<InvoiceRow, "paid" | "balance" | "paymentState" | "orderNo"> {
-  const linked = new Map<string, NonNullable<Invoice["order"]>>();
-  if (invoice.order) linked.set(invoice.order.id, invoice.order);
-  for (const line of invoice.lines) if (line.order) linked.set(line.order.id, line.order);
-  const orders = [...linked.values()];
-  const paid = orders.reduce((sum, order) => sum + order.paidAmountFils, 0);
-  const balance = orders.reduce(
-    (sum, order) => sum + Math.max(order.totalAmountFils - order.paidAmountFils, 0),
-    0,
-  );
+  const paid = invoice.paidAmountFils ?? 0;
+  const balance = Math.max(0, invoice.totalFils - paid);
   const paymentState: PaymentState =
-    orders.length === 0 || orders.every((order) => order.paymentStatus === "UNPAID")
-      ? "UNPAID"
-      : orders.every((order) => order.paymentStatus === "PAID")
-        ? "PAID"
-        : "PARTIAL";
+    invoice.paymentStatus ??
+    (paid <= 0 ? "UNPAID" : paid >= invoice.totalFils ? "PAID" : "PARTIAL");
   const orderNo =
     invoice.order?.orderNo ?? invoice.lines.find((line) => line.orderNo)?.orderNo ?? "—";
   return { paid, balance, paymentState, orderNo };
