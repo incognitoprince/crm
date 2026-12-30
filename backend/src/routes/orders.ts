@@ -72,7 +72,26 @@ router.get("/", asyncHandler(async (req, res) => {
 router.get("/:id", asyncHandler(async (req, res) => {
   const order = await prisma.order.findUnique({ where: { id: req.params.id }, include: includes });
   if (!order) throw new AppError("Order not found", 404, "ORDER_NOT_FOUND");
-  res.json({ data: redactOrderFinancials(order, req.user?.role === "ADMIN") });
+  const isAdmin = req.user?.role === "ADMIN";
+  const linkedInvoices = isAdmin
+    ? await prisma.invoice.findMany({
+        where: {
+          OR: [
+            { orderId: order.id },
+            { lines: { some: { orderId: order.id } } },
+          ],
+        },
+        select: {
+          id: true,
+          invoiceNo: true,
+          issuedAt: true,
+          totalFils: true,
+        },
+        orderBy: { issuedAt: "desc" },
+      })
+    : undefined;
+  const payload = redactOrderFinancials(order, isAdmin);
+  res.json({ data: linkedInvoices !== undefined ? { ...payload, linkedInvoices } : payload });
 }));
 
 router.post("/", asyncHandler(async (req, res) => {

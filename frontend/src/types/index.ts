@@ -25,6 +25,12 @@ export interface Invoice {
 }
 export interface InvoiceLine { id: string; orderId?: string | null; orderNo?: string | null; imagePath?: string | null; orderDate?: string | null; description: string; sizeBreakdowns?: Array<{ size: string; quantity: number }> | null; quantity: number; unitPriceFils: number; totalFils: number; order?: Order | null; }
 
+export interface OrderInvoiceSummary {
+  id: string;
+  invoiceNo: string;
+  issuedAt: string;
+  totalFils: number;
+}
 export interface Order {
   id: string;
   orderNo: string;
@@ -47,6 +53,7 @@ export interface Order {
   designs: OrderDesign[];
   masterAssignments?: MasterAssignment[];
   payments?: Payment[];
+  linkedInvoices?: OrderInvoiceSummary[];
 }
 export interface CustomerDetail extends Customer { measurements: Measurement[]; orders: Order[]; }
 export interface DashboardSummary {

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowLeft,
   Calendar,
   Check,
   Edit3,
+  ExternalLink,
   FileText,
   Plus,
   Scissors,
@@ -12,6 +14,7 @@ import {
   Store,
   Trash2,
   User,
+  X,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { ConfirmModal } from "../components/ConfirmModal";
@@ -44,6 +47,7 @@ import {
 } from "../utils/format";
 
 export function OrderDetailPage() {
+  const navigate = useNavigate();
   const { id } = useParams();
   const { user } = useAuth();
   const [order, setOrder] = useState<Order | null>(null);
@@ -55,6 +59,7 @@ export function OrderDetailPage() {
   const [designSaving, setDesignSaving] = useState(false);
   const [designError, setDesignError] = useState("");
   const [removeDesignId, setRemoveDesignId] = useState<string | null>(null);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [error, setError] = useState("");
   const [editingOrder, setEditingOrder] = useState(false);
   const [orderDateDraft, setOrderDateDraft] = useState("");
@@ -240,6 +245,16 @@ export function OrderDetailPage() {
   const stageIndex = PIPELINE_STAGES.indexOf(order.status);
   const due = getDueMeta(order.deliveryDate, order.status);
   const customerPhone = cleanField(order.customer.phone);
+  const linkedInvoices = order.linkedInvoices ?? [];
+
+  function handleCreateInvoiceClick() {
+    if (!order) return;
+    if (linkedInvoices.length > 0) {
+      setShowInvoiceModal(true);
+      return;
+    }
+    navigate(`/bills?new=1&orderId=${order.id}`);
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 crm-fade">
@@ -769,16 +784,40 @@ export function OrderDetailPage() {
                 Record payment
               </Link>
               {order.status !== "CANCELLED" && (
-                <Link
-                  to={`/bills?new=1&orderId=${order.id}`}
+                <button
+                  type="button"
+                  onClick={handleCreateInvoiceClick}
                   className="crm-btn-primary px-3.5 py-2 text-xs"
                 >
                   <FileText className="h-3.5 w-3.5" />
                   Create Invoice
-                </Link>
+                </button>
               )}
             </div>
           </div>
+
+          {linkedInvoices.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200/80 bg-[#F8F2E8]/70 px-3.5 py-2.5 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#8D6531]">
+                <FileText className="h-3.5 w-3.5" />
+                {linkedInvoices.length === 1
+                  ? "Existing invoice:"
+                  : `${linkedInvoices.length} existing invoices:`}
+              </span>
+              {linkedInvoices.map((inv) => (
+                <Link
+                  key={inv.id}
+                  to={`/bills/${inv.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D8C7AE] bg-white px-2.5 py-0.5 font-semibold text-[#132A2E] tabular-nums transition hover:border-[#0F766E] hover:text-[#0F766E]"
+                >
+                  {inv.invoiceNo}
+                  <span className="font-normal text-[#64787B]">
+                    · {formatDate(inv.issuedAt)} · {formatKwd(inv.totalFils)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl bg-[#FAF9F6] p-4">
@@ -859,6 +898,156 @@ export function OrderDetailPage() {
         onCancel={() => setRemoveDesignId(null)}
         onConfirm={() => void confirmRemoveDesign()}
       />
+
+      {showInvoiceModal && linkedInvoices.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="existing-invoice-modal-title"
+        >
+          <button
+            type="button"
+            aria-label="Close existing invoice dialog"
+            onClick={() => setShowInvoiceModal(false)}
+            className="absolute inset-0 bg-[#0A2227]/45 backdrop-blur-[1px]"
+          />
+          <div className="relative w-full max-w-md rounded-2xl border border-[#E6E0D6] bg-white p-6 shadow-2xl crm-fade">
+            <button
+              type="button"
+              onClick={() => setShowInvoiceModal(false)}
+              aria-label="Close"
+              className="absolute right-4 top-4 rounded-lg p-1 text-[#64787B] hover:bg-[#F7F5F0] hover:text-[#132A2E]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8F2E8] text-[#8D6531]">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+
+            <h3 id="existing-invoice-modal-title" className="text-base font-semibold text-[#132A2E]">
+              {linkedInvoices.length === 1
+                ? "Invoice already exists"
+                : `${linkedInvoices.length} invoices already exist`}
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#546B6E]">
+              {linkedInvoices.length === 1
+                ? `Order ${order.orderNo} already has an invoice. Open or edit it below, or create a new invoice anyway.`
+                : `Order ${order.orderNo} is already linked to the invoices below. Open or edit one, or create a new invoice anyway.`}
+            </p>
+
+            {linkedInvoices.length === 1 ? (
+              <>
+                <div className="mt-4 rounded-xl border border-[#E6E0D6] bg-[#FAF9F6] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#132A2E] tabular-nums">
+                      {linkedInvoices[0].invoiceNo}
+                    </span>
+                    <span className="text-sm font-semibold text-[#0F766E] tabular-nums">
+                      {formatKwd(linkedInvoices[0].totalFils)}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#64787B]">
+                    Issued {formatDate(linkedInvoices[0].issuedAt)}
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-col gap-2">
+                  <Link
+                    to={`/bills/${linkedInvoices[0].id}`}
+                    onClick={() => setShowInvoiceModal(false)}
+                    className="crm-btn-primary h-10 w-full justify-center px-4 text-xs"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Open existing invoice
+                  </Link>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      to={`/bills?edit=${linkedInvoices[0].id}`}
+                      onClick={() => setShowInvoiceModal(false)}
+                      className="crm-btn-secondary h-9 justify-center px-3 text-xs"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      Edit existing
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowInvoiceModal(false);
+                        navigate(`/bills?new=1&orderId=${order.id}`);
+                      }}
+                      className="crm-btn-secondary h-9 justify-center px-3 text-xs"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Create new anyway
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="mt-4 max-h-60 space-y-2 overflow-y-auto pr-1">
+                  {linkedInvoices.map((inv) => (
+                    <div
+                      key={inv.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6E0D6] bg-[#FAF9F6] px-3.5 py-2.5"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-[#132A2E] tabular-nums">
+                          {inv.invoiceNo}
+                        </p>
+                        <p className="text-xs text-[#64787B] tabular-nums">
+                          {formatDate(inv.issuedAt)} · {formatKwd(inv.totalFils)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          to={`/bills/${inv.id}`}
+                          onClick={() => setShowInvoiceModal(false)}
+                          className="crm-btn-primary h-8 px-2.5 text-[11px]"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          Open
+                        </Link>
+                        <Link
+                          to={`/bills?edit=${inv.id}`}
+                          onClick={() => setShowInvoiceModal(false)}
+                          className="crm-btn-secondary h-8 px-2.5 text-[11px]"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                          Edit
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowInvoiceModal(false)}
+                    className="crm-btn-secondary h-9 px-4 text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowInvoiceModal(false);
+                      navigate(`/bills?new=1&orderId=${order.id}`);
+                    }}
+                    className="crm-btn-primary h-9 px-4 text-xs"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Create new anyway
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
