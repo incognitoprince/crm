@@ -1,10 +1,12 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { createBill, getBill, getCustomers, getDesigns, getOrders, getShops, resolveMediaUrl, updateBill, uploadInvoiceLineImage } from "../services/api";
+import { AlertTriangle } from "lucide-react";
+import { createBill, getBill, getCustomers, getDesigns, getOrder, getOrders, getShops, resolveMediaUrl, updateBill, uploadInvoiceLineImage } from "../services/api";
 import { ErrorState } from "../components/ErrorState";
 import { InvoiceHeader } from "../components/InvoiceHeader";
 import { LoadingState } from "../components/LoadingState";
-import type { Customer, Design, Order, Shop } from "../types";
+import type { Customer, Design, Order, OrderInvoiceSummary, Shop } from "../types";
+import { formatDate, formatKwd } from "../utils/format";
 
 const previewAmountWords=(n:number)=>{
   const ones=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
@@ -111,21 +113,23 @@ export function BillsPage() {
   const [lines,setLines]=useState<DraftLine[]>([createDraftLine()]);
   const [includeOrderDate,setIncludeOrderDate]=useState(false);
   const [activeOrderDropdown,setActiveOrderDropdown]=useState<number|null>(null);
+  const [existingOrderAlert,setExistingOrderAlert]=useState<{orderNo:string;invoices:OrderInvoiceSummary[]}|null>(null);
   const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [error,setError]=useState("");
 
   async function load(){
-    setLoading(true);setError("");
+    setLoading(true);setError("");setExistingOrderAlert(null);
     try{
       const labelFailure=(label:string)=>(error:unknown)=>{
         const detail=error instanceof Error?error.message:"Unknown request error";
         throw new Error(label+": "+detail);
       };
-      const [c,s,d,o,existing]=await Promise.all([
+      const [c,s,d,o,existing,prefillDetail]=await Promise.all([
         getCustomers().catch(labelFailure("Loading customers failed")),
         getShops().catch(labelFailure("Loading shops failed")),
         getDesigns().catch(labelFailure("Loading Design Library failed")),
         getOrders().catch(labelFailure("Loading orders failed")),
         editingInvoiceId ? getBill(editingInvoiceId).catch(labelFailure("Loading invoice for editing failed")) : Promise.resolve(null),
+        prefillOrderId ? getOrder(prefillOrderId).catch(()=>null) : Promise.resolve(null),
       ]);
       setCustomers(c.data);setShops(s.data);setDesigns(d.data);setOrders(o.data);
       if(existing){
@@ -147,6 +151,10 @@ export function BillsPage() {
           setShopId(validShopId);
           setCustomerId(prefillOrder.customer.id);
           setLines(buildLinesFromOrder(prefillOrder));
+          const linked=prefillDetail?.data.linkedInvoices??[];
+          if(linked.length>0){
+            setExistingOrderAlert({orderNo:prefillOrder.orderNo,invoices:linked});
+          }
         }else if(s.data[0]){
           setShopId(current=>current||s.data[0].id);
         }
@@ -249,6 +257,60 @@ export function BillsPage() {
     {error&&<ErrorState message={error}/>}
     <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(420px,.9fr)]">
       <section className="space-y-5">
+        {existingOrderAlert && existingOrderAlert.invoices.length > 0 && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-200 bg-[#F8F2E8]/80 p-4 text-sm text-[#5C4422] shadow-sm"
+          >
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#8D6531]" />
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <p>
+                  <span className="font-semibold text-[#132A2E]">Heads up:</span> Order{" "}
+                  <span className="font-semibold tabular-nums">{existingOrderAlert.orderNo}</span>{" "}
+                  already has{" "}
+                  <span className="font-semibold">
+                    {existingOrderAlert.invoices.length}{" "}
+                    {existingOrderAlert.invoices.length === 1 ? "invoice" : "invoices"}
+                  </span>
+                  :
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {existingOrderAlert.invoices.map((inv) => (
+                    <div
+                      key={inv.id}
+                      className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-[#D8C7AE] bg-white px-3 py-1.5 text-xs"
+                    >
+                      <span className="font-semibold text-[#132A2E] tabular-nums">
+                        {inv.invoiceNo}
+                      </span>
+                      <span className="text-[#64787B] tabular-nums">
+                        · {formatDate(inv.issuedAt)} · {formatKwd(inv.totalFils)}
+                      </span>
+                      <span className="text-[#D6CEC1]">—</span>
+                      <Link
+                        to={`/bills/${inv.id}`}
+                        className="font-semibold text-[#0F766E] hover:underline"
+                      >
+                        Open
+                      </Link>
+                      <span className="text-[#D6CEC1]">|</span>
+                      <Link
+                        to={`/bills?edit=${inv.id}`}
+                        className="font-semibold text-[#8D6531] hover:underline"
+                      >
+                        Edit
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs italic text-[#735A36]">
+                  You can still create a new invoice below if you&apos;re billing separately.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
         <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
           <div className="border-b border-slate-100 pb-4"><h4 className="font-semibold text-navy-900">Bill Information</h4><p className="mt-1 text-xs text-slate-500">Shop header information is automatically used from the selected shop profile. All optional shop header fields remain optional.</p></div>
           <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4">

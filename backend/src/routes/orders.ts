@@ -73,7 +73,8 @@ router.get("/:id", asyncHandler(async (req, res) => {
   const order = await prisma.order.findUnique({ where: { id: req.params.id }, include: includes });
   if (!order) throw new AppError("Order not found", 404, "ORDER_NOT_FOUND");
   const isAdmin = req.user?.role === "ADMIN";
-  const linkedInvoices = isAdmin
+  const canViewInvoices = isAdmin || req.user?.role === "INVOICE_CREATOR";
+  const linkedInvoices = canViewInvoices
     ? await prisma.invoice.findMany({
         where: {
           OR: [
