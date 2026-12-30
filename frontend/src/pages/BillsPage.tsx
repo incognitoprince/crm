@@ -54,10 +54,49 @@ const draftImageGroupKey = (line: DraftLine, fallbackKey: string) =>
 
 const createDraftLine = (): DraftLine => ({ orderId:"", orderNo:"", description:"", orderDate:"", sizeBreakdowns:[], quantity:"1", rate:"", designId:"", imageFile:null, imagePreview:"", imagePath:"" });
 
+const buildLinesFromOrder = (order: Order): DraftLine[] => {
+  const orderDesigns = order.designs ?? [];
+  if (!orderDesigns.length) {
+    return [{
+      ...createDraftLine(),
+      orderId: order.id,
+      orderNo: order.orderNo,
+      description: order.description,
+      quantity: String(order.quantity),
+      orderDate: toLocalDateTime(order.orderDate),
+      sizeBreakdowns: order.sizeBreakdowns.map(item => ({ size: item.size, quantity: String(item.quantity), rate: "" })),
+    }];
+  }
+  return orderDesigns.map(orderDesign => {
+    const imagePath = orderDesign.imagePath ?? orderDesign.design?.imagePath ?? "";
+    const assignments = orderDesign.assignments ?? [];
+    const sizeRows = assignments.length
+      ? Array.from(assignments.reduce((map, assignment) => {
+          const key = assignment.size.trim();
+          map.set(key, (map.get(key) ?? 0) + assignment.quantity);
+          return map;
+        }, new Map<string, number>()).entries()).map(([size, quantity]) => ({ size, quantity: String(quantity), rate: "" }))
+      : order.sizeBreakdowns.map(item => ({ size: item.size, quantity: String(item.quantity), rate: "" }));
+    return {
+      ...createDraftLine(),
+      orderId: order.id,
+      orderNo: order.orderNo,
+      description: orderDesign.notes?.trim() || orderDesign.designName?.trim() || orderDesign.design?.name?.trim() || order.description || "",
+      orderDate: toLocalDateTime(order.orderDate),
+      sizeBreakdowns: sizeRows,
+      quantity: String(assignments.reduce((sum, assignment) => sum + assignment.quantity, 0) || order.quantity),
+      designId: orderDesign.designId ?? orderDesign.design?.id ?? "",
+      imagePath,
+      imagePreview: imagePath ? resolveMediaUrl(imagePath) : "",
+    };
+  });
+};
+
 export function BillsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editingInvoiceId = searchParams.get("edit");
+  const prefillOrderId = editingInvoiceId ? null : searchParams.get("orderId");
   const [customers,setCustomers]=useState<Customer[]>([]);
   const [shops,setShops]=useState<Shop[]>([]);
   const [designs,setDesigns]=useState<Design[]>([]);
@@ -98,12 +137,25 @@ export function BillsPage() {
           quantity:String(line.quantity),rate:(line.unitPriceFils/1000).toFixed(3),designId:"",imageFile:null,
           imagePreview:line.imagePath?resolveMediaUrl(line.imagePath):"",imagePath:line.imagePath??"",
         })));
+      }else if(prefillOrderId){
+        const prefillOrder=o.data.find(item=>item.id===prefillOrderId);
+        if(prefillOrder && prefillOrder.status==="CANCELLED"){
+          setError("Cancelled orders cannot be billed.");
+          if(s.data[0])setShopId(current=>current||s.data[0].id);
+        }else if(prefillOrder){
+          const validShopId=prefillOrder.shop?.id && s.data.some(shop=>shop.id===prefillOrder.shop?.id) ? prefillOrder.shop.id : s.data[0]?.id??"";
+          setShopId(validShopId);
+          setCustomerId(prefillOrder.customer.id);
+          setLines(buildLinesFromOrder(prefillOrder));
+        }else if(s.data[0]){
+          setShopId(current=>current||s.data[0].id);
+        }
       }else if(s.data[0]){
         setShopId(current=>current||s.data[0].id);
       }
     }catch(e){setError(e instanceof Error?e.message:"Unable to load billing data");}finally{setLoading(false);}
   }
-  useEffect(()=>{void load();},[editingInvoiceId]);
+  useEffect(()=>{void load();},[editingInvoiceId,prefillOrderId]);
   const total=lines.reduce((sum,l)=>sum+(l.orderId&&l.sizeBreakdowns.length?l.sizeBreakdowns.reduce((part,row)=>part+(Number(row.quantity||0)*fils(row.rate)),0):Number(l.quantity||0)*fils(l.rate)),0);
 
   function updateLine(index:number,key: keyof DraftLine,value:DraftLine[keyof DraftLine]){
@@ -112,26 +164,7 @@ export function BillsPage() {
   function selectOrder(index:number,orderId:string){
     const order=orders.find(item=>item.id===orderId);
     if(!order)return;
-    const orderDesigns=order.designs??[];
-    const sections=orderDesigns.length?orderDesigns.map(orderDesign=>{
-      const imagePath=orderDesign.imagePath??orderDesign.design?.imagePath??"";
-      const assignments=orderDesign.assignments??[];
-      const sizeRows=assignments.length
-        ? Array.from(assignments.reduce((map,assignment)=>{const key=assignment.size.trim();map.set(key,(map.get(key)??0)+assignment.quantity);return map;},new Map<string,number>()).entries()).map(([size,quantity])=>({size,quantity:String(quantity),rate:""}))
-        : order.sizeBreakdowns.map(item=>({size:item.size,quantity:String(item.quantity),rate:""}));
-      return {
-        ...createDraftLine(),orderId,orderNo:order.orderNo,
-        description:(orderDesign.notes?.trim()||orderDesign.designName?.trim()||orderDesign.design?.name?.trim()||order.description||""),
-        orderDate:toLocalDateTime(order.orderDate),sizeBreakdowns:sizeRows,
-        quantity:String(assignments.reduce((sum,assignment)=>sum+assignment.quantity,0)||order.quantity),
-        designId:orderDesign.designId??orderDesign.design?.id??"",
-        imagePath,imagePreview:imagePath?resolveMediaUrl(imagePath):"",
-      };
-    }):[{
-      ...createDraftLine(),orderId,orderNo:order.orderNo,description:order.description,
-      quantity:String(order.quantity),orderDate:toLocalDateTime(order.orderDate),
-      sizeBreakdowns:order.sizeBreakdowns.map(item=>({size:item.size,quantity:String(item.quantity),rate:""})),
-    }];
+    const sections=buildLinesFromOrder(order);
     setLines(current=>[...current.slice(0,index),...sections,...current.slice(index+1)]);
     setActiveOrderDropdown(null);
   }

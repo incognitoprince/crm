@@ -768,10 +768,15 @@ export function OrderDetailPage() {
               <Link to={`/payments?orderId=${order.id}`} className="crm-btn-secondary px-3.5 py-2 text-xs">
                 Record payment
               </Link>
-              <Link to="/bills" className="crm-btn-primary px-3.5 py-2 text-xs">
-                <FileText className="h-3.5 w-3.5" />
-                Invoices
-              </Link>
+              {order.status !== "CANCELLED" && (
+                <Link
+                  to={`/bills?new=1&orderId=${order.id}`}
+                  className="crm-btn-primary px-3.5 py-2 text-xs"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  Create Invoice
+                </Link>
+              )}
             </div>
           </div>
 
