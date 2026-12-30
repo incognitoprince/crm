@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { MessageCircle, Phone, Plus, Search, Trash2, Users } from "lucide-react";
+import { ConfirmModal } from "../components/ConfirmModal";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
 import { LoadingState } from "../components/LoadingState";
@@ -20,6 +21,7 @@ export function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingCustomerId, setDeletingCustomerId] = useState<string | null>(null);
+  const [disableTarget, setDisableTarget] = useState<Customer | null>(null);
 
   const load = (query = q) =>
     getCustomers(query)
@@ -44,19 +46,19 @@ export function CustomersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  async function handleDeactivate(customer: Customer) {
-    const confirmed = window.confirm(
-      `Disable customer "${customer.name}"? Their details, orders, measurements, designs, and invoices will be retained. The customer will be hidden from the active customer list.`,
-    );
-    if (!confirmed) return;
+  async function confirmDeactivate() {
+    if (!disableTarget) return;
+    const customer = disableTarget;
 
     setError("");
     setDeletingCustomerId(customer.id);
     try {
       await deactivateCustomer(customer.id);
+      setDisableTarget(null);
       await load(q);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to disable customer");
+      setDisableTarget(null);
     } finally {
       setDeletingCustomerId(null);
     }
@@ -78,7 +80,8 @@ export function CustomersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-5 crm-fade">
+    <>
+      <div className="mx-auto max-w-[1440px] space-y-5 crm-fade">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="crm-eyebrow">Directory</p>
@@ -251,7 +254,7 @@ export function CustomersPage() {
                             )}
                             <button
                               type="button"
-                              onClick={() => void handleDeactivate(c)}
+                              onClick={() => setDisableTarget(c)}
                               disabled={deletingCustomerId === c.id}
                               aria-label={`Disable ${c.name}`}
                               title="Disable customer"
@@ -273,6 +276,21 @@ export function CustomersPage() {
           </>
         )}
       </div>
-    </div>
+      </div>
+
+      <ConfirmModal
+        open={Boolean(disableTarget)}
+        title={`Disable customer "${disableTarget?.name ?? ""}"?`}
+        description="Their details, orders, measurements, designs, and invoices will be retained. The customer will be hidden from the active customer list."
+        confirmLabel="Disable customer"
+        cancelLabel="Cancel"
+        tone="danger"
+        busy={Boolean(disableTarget && deletingCustomerId === disableTarget.id)}
+        onCancel={() => {
+          if (!deletingCustomerId) setDisableTarget(null);
+        }}
+        onConfirm={() => void confirmDeactivate()}
+      />
+    </>
   );
 }
