@@ -4,7 +4,7 @@ umask 077
 
 # Install this script on the production host as /usr/local/bin/tailorshopcrm-deploy.
 APP_DIR="${APP_DIR:-/opt/tailorshopcrm}"
-BRANCH="${DEPLOY_BRANCH:-prod}"
+BRANCH="prod"
 ACTION="${1:-}"
 
 case "$ACTION" in
