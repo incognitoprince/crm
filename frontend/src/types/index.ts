@@ -32,7 +32,9 @@ export interface Payment {
 }
 export interface Invoice {
   id: string; invoiceNo: string; shopId: string; customerId: string; orderId?: string | null;
-  subject?: string | null; modelNo?: string | null; modelImagePath?: string | null; totalFils: number;
+  subject?: string | null; modelNo?: string | null; modelImagePath?: string | null;
+  rawMaterialImagePath?: string | null; rawMaterialPriceFils?: number | null;
+  totalFils: number;
   paidAmountFils?: number; paymentStatus?: "UNPAID" | "PARTIAL" | "PAID";
   notes?: string | null; issuedAt: string; shop?: Shop | null; customer?: Customer | null;
   order?: (Order & { payments?: Payment[] }) | null; lines: InvoiceLine[]; payments?: Payment[];

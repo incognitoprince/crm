@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
-import { createBill, getBill, getCustomers, getDesigns, getOrder, getOrders, getShops, resolveMediaUrl, updateBill, uploadInvoiceLineImage } from "../services/api";
+import { createBill, getBill, getCustomers, getDesigns, getOrder, getOrders, getShops, resolveMediaUrl, updateBill, uploadInvoiceLineImage, uploadInvoiceRawMaterialImage } from "../services/api";
 import { ErrorState } from "../components/ErrorState";
 import { InvoiceHeader } from "../components/InvoiceHeader";
 import { LoadingState } from "../components/LoadingState";
@@ -110,6 +110,10 @@ export function BillsPage() {
   const [subject,setSubject]=useState("");
   const [modelNo,setModelNo]=useState("");
   const [notes,setNotes]=useState("");
+  const [rawMaterialPrice,setRawMaterialPrice]=useState("");
+  const [rawMaterialImageFile,setRawMaterialImageFile]=useState<File|null>(null);
+  const [rawMaterialImagePreview,setRawMaterialImagePreview]=useState("");
+  const [rawMaterialImagePath,setRawMaterialImagePath]=useState("");
   const [lines,setLines]=useState<DraftLine[]>([createDraftLine()]);
   const [includeOrderDate,setIncludeOrderDate]=useState(false);
   const [activeOrderDropdown,setActiveOrderDropdown]=useState<number|null>(null);
@@ -135,6 +139,10 @@ export function BillsPage() {
       if(existing){
         const invoice=existing.data;
         setShopId(invoice.shopId);setCustomerId(invoice.customerId);setInvoiceNo(invoice.invoiceNo);setInvoiceDate(new Date(invoice.issuedAt).toISOString().slice(0,10));setSubject(invoice.subject??"");setModelNo(invoice.modelNo??"");setNotes(invoice.notes??"");setIncludeOrderDate(invoice.lines.some(line=>Boolean(line.orderDate)));
+        setRawMaterialPrice(invoice.rawMaterialPriceFils && invoice.rawMaterialPriceFils > 0 ? (invoice.rawMaterialPriceFils/1000).toFixed(3) : "");
+        setRawMaterialImageFile(null);
+        setRawMaterialImagePath(invoice.rawMaterialImagePath??"");
+        setRawMaterialImagePreview(invoice.rawMaterialImagePath?resolveMediaUrl(invoice.rawMaterialImagePath):"");
         setLines(invoice.lines.map(line=>({
           orderId:line.orderId??"",orderNo:line.orderNo??"",description:line.description.replace(/\s*·\s*/g," ").trim(),orderDate:toLocalDateTime(line.orderDate??""),
           sizeBreakdowns:line.sizeBreakdowns?.map(item=>({size:item.size,quantity:String(item.quantity),rate:(line.unitPriceFils/1000).toFixed(3)}))??[],
@@ -164,7 +172,24 @@ export function BillsPage() {
     }catch(e){setError(e instanceof Error?e.message:"Unable to load billing data");}finally{setLoading(false);}
   }
   useEffect(()=>{void load();},[editingInvoiceId,prefillOrderId]);
-  const total=lines.reduce((sum,l)=>sum+(l.orderId&&l.sizeBreakdowns.length?l.sizeBreakdowns.reduce((part,row)=>part+(Number(row.quantity||0)*fils(row.rate)),0):Number(l.quantity||0)*fils(l.rate)),0);
+  const itemsSubtotal=lines.reduce((sum,l)=>sum+(l.orderId&&l.sizeBreakdowns.length?l.sizeBreakdowns.reduce((part,row)=>part+(Number(row.quantity||0)*fils(row.rate)),0):Number(l.quantity||0)*fils(l.rate)),0);
+  const rawMaterialFils=rawMaterialPrice.trim()!==""&&Number.isFinite(Number(rawMaterialPrice))&&Number(rawMaterialPrice)>0?fils(rawMaterialPrice):0;
+  const hasRawMaterial=Boolean(rawMaterialImagePreview || rawMaterialFils > 0);
+  const total=itemsSubtotal+rawMaterialFils;
+
+  function chooseRawMaterialFile(event:ChangeEvent<HTMLInputElement>){
+    const file=event.target.files?.[0]??null;
+    if(!file)return;
+    const preview=URL.createObjectURL(file);
+    setRawMaterialImagePreview(current=>{if(current.startsWith("blob:"))URL.revokeObjectURL(current);return preview;});
+    setRawMaterialImageFile(file);
+    event.target.value="";
+  }
+  function removeRawMaterialImage(){
+    setRawMaterialImagePreview(current=>{if(current.startsWith("blob:"))URL.revokeObjectURL(current);return "";});
+    setRawMaterialImageFile(null);
+    setRawMaterialImagePath("");
+  }
 
   function updateLine(index:number,key: keyof DraftLine,value:DraftLine[keyof DraftLine]){
     setLines(current=>current.map((line,i)=>i===index?{...line,[key]:value}:line));
@@ -204,6 +229,7 @@ export function BillsPage() {
     try{
       if(!shopId||!customerId)throw new Error("Select a shop and customer.");
       if(lines.some(l=>l.orderId && !orders.some(o=>o.id===l.orderId && o.customer.id===customerId))) throw new Error("Selected orders must belong to the chosen customer.");
+      if(rawMaterialPrice.trim()!==""&&(!Number.isFinite(Number(rawMaterialPrice))||Number(rawMaterialPrice)<0)) throw new Error("Enter a valid raw material price.");
       for (const line of lines) {
         if (line.orderId && line.sizeBreakdowns.length) {
           const incomplete = line.sizeBreakdowns.find(row => !row.size.trim() || Number(row.quantity) < 1 || row.rate.trim() === "" || !Number.isFinite(Number(row.rate)) || Number(row.rate) < 0);
@@ -220,6 +246,8 @@ export function BillsPage() {
         invoiceNo:invoiceNo||undefined,
         issuedAt:invoiceDate?new Date(invoiceDate+"T12:00:00").toISOString():undefined,
         shopId,customerId,subject:subject||undefined,modelNo:modelNo||undefined,notes:notes||undefined,
+        rawMaterialImagePath:rawMaterialImageFile?undefined:(rawMaterialImagePath||null),
+        rawMaterialPriceFils:rawMaterialFils>0?rawMaterialFils:null,
         lines:valid.flatMap(l=>{
           const imagePath=l.imageFile?undefined:designs.find(d=>d.id===l.designId)?.imagePath||l.imagePath||undefined;
           const sizes=l.sizeBreakdowns.filter(row=>row.size.trim()&&Number(row.quantity)>0);
@@ -238,6 +266,10 @@ export function BillsPage() {
           await uploadInvoiceLineImage(result.data.id, result.data.lines[resultLineIndex].id, file);
         }
         resultLineIndex += generatedCount;
+      }
+      if (rawMaterialImageFile) {
+        failedStep="Uploading raw material image";
+        await uploadInvoiceRawMaterialImage(result.data.id, rawMaterialImageFile);
       }
       navigate("/bills/"+result.data.id);
     }catch(e){
@@ -379,7 +411,57 @@ export function BillsPage() {
               </div>
             </div>)}
           </div>
-          <div className="mt-5 flex justify-end border-t border-slate-100 pt-4"><div className="w-full max-w-xs"><div className="flex justify-between text-lg font-bold text-navy-900"><span>Grand Total</span><span>{money(total)}</span></div><p className="mt-1 text-right text-xs text-slate-500">Amount in words will appear on the printed bill.</p></div></div>
+          <div className="mt-5 flex justify-end border-t border-slate-100 pt-4">
+            <div className="w-full max-w-xs">
+              {hasRawMaterial ? (
+                <div className="flex justify-between text-base font-semibold text-slate-800"><span>Items Subtotal</span><span>{money(itemsSubtotal)}</span></div>
+              ) : (
+                <>
+                  <div className="flex justify-between text-lg font-bold text-navy-900"><span>Grand Total</span><span>{money(total)}</span></div>
+                  <p className="mt-1 text-right text-xs text-slate-500">Amount in words will appear on the printed bill.</p>
+                </>
+              )}
+            </div>
+          </div>
+        </article>
+
+        <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="border-b border-slate-100 pb-4">
+            <h4 className="font-semibold text-navy-900">Raw Material</h4>
+            <p className="mt-1 text-xs text-slate-500">Optional — upload a raw material image and enter its cost. If added, it will appear on the invoice; otherwise it stays hidden.</p>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Raw Material Image (optional)
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseRawMaterialFile} className="mt-1.5 block w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2 text-xs font-normal file:mr-3 file:rounded-md file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-700"/>
+              </label>
+              {rawMaterialImagePreview&&(
+                <div className="mt-2.5 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <img src={rawMaterialImagePreview} className="h-14 w-14 shrink-0 rounded-md bg-white object-contain" alt="Raw material preview"/>
+                    <span className="truncate text-xs text-slate-600">{rawMaterialImageFile?.name??"Current raw material image"}</span>
+                  </div>
+                  <button type="button" onClick={removeRawMaterialImage} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Remove</button>
+                </div>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Raw Material Price (K.D.)
+                <input type="number" min="0" step="0.001" value={rawMaterialPrice} onChange={e=>setRawMaterialPrice(e.target.value)} placeholder="0.000" className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"/>
+              </label>
+              <p className="mt-1 text-[11px] text-slate-500">Leave blank if no raw material cost applies.</p>
+            </div>
+          </div>
+          {hasRawMaterial&&(
+            <div className="mt-5 flex justify-end border-t border-slate-100 pt-4">
+              <div className="w-full max-w-xs space-y-1.5">
+                <div className="flex justify-between text-sm text-slate-600"><span>Items Subtotal</span><span>{money(itemsSubtotal)}</span></div>
+                <div className="flex justify-between text-sm text-slate-600"><span>Raw Material Cost</span><span>{rawMaterialFils > 0 ? money(rawMaterialFils) : "—"}</span></div>
+                <div className="flex justify-between border-t border-slate-200 pt-2 text-lg font-bold text-navy-900"><span>Grand Total</span><span>{money(total)}</span></div>
+                <p className="text-right text-xs text-slate-500">Includes raw material cost. Amount in words will appear on the printed bill.</p>
+              </div>
+            </div>
+          )}
         </article>
 
         <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><label className="text-sm font-medium text-slate-700">Notes / Terms<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={4} placeholder="Optional terms, payment instructions or notes…" className="mt-1.5 w-full p-3"/></label></article>
@@ -427,11 +509,46 @@ export function BillsPage() {
                     </tr>;
                   })}</tbody>
                   <tfoot>
-                    <tr><td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td><td className="border border-slate-700 p-2 text-right font-bold">{(total/1000).toFixed(3)}</td></tr>
-                    <tr><td colSpan={totalColumns} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{previewAmountWords(Math.round(total))}</td></tr>
+                    {hasRawMaterial ? (
+                      <tr><td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">ITEMS SUBTOTAL</td><td className="border border-slate-700 p-2 text-right font-bold">{(itemsSubtotal/1000).toFixed(3)}</td></tr>
+                    ) : (
+                      <>
+                        <tr><td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td><td className="border border-slate-700 p-2 text-right font-bold">{(total/1000).toFixed(3)}</td></tr>
+                        <tr><td colSpan={totalColumns} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{previewAmountWords(Math.round(total))}</td></tr>
+                      </>
+                    )}
                   </tfoot>
                 </table>
               </div>
+              {hasRawMaterial&&(
+                <div className="mt-2 border border-slate-700">
+                  <table className="w-full table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
+                    <colgroup><col style={{width:"22%"}}/><col style={{width:"64%"}}/><col style={{width:"14%"}}/></colgroup>
+                    <thead>
+                      <tr className="bg-slate-50">
+                        <th className="border border-slate-700 p-1.5 text-center align-middle">Raw Material</th>
+                        <th className="border border-slate-700 p-1.5 text-left align-middle">Description</th>
+                        <th className="border border-slate-700 p-1.5 text-right align-middle">Price<br/>(K.D.)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="align-middle">
+                        <td className="border border-slate-700 p-1 text-center align-middle">
+                          {rawMaterialImagePreview
+                            ? <img src={rawMaterialImagePreview} className="mx-auto h-24 w-full max-w-full object-contain" alt="Raw material"/>
+                            : "—"}
+                        </td>
+                        <td className="border border-slate-700 p-2 text-left align-middle font-medium">Raw Material Cost</td>
+                        <td className="border border-slate-700 p-2 text-right align-middle">{rawMaterialFils > 0 ? (rawMaterialFils/1000).toFixed(3) : "—"}</td>
+                      </tr>
+                    </tbody>
+                    <tfoot>
+                      <tr><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL (incl. Raw Material)</td><td className="border border-slate-700 p-2 text-right font-bold">{(total/1000).toFixed(3)}</td></tr>
+                      <tr><td colSpan={3} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{previewAmountWords(Math.round(total))}</td></tr>
+                    </tfoot>
+                  </table>
+                </div>
+              )}
               {notes&&<div className="mt-3 whitespace-pre-wrap break-words border-t border-slate-700 pt-2 text-sm">{notes}</div>}
               <div className="mt-6 grid grid-cols-2 gap-8 text-sm"><div className="border-t border-slate-500 pt-2">Receiver's Sign.</div><div className="border-t border-slate-500 pt-2 text-right">Salesman Sign.</div></div>
             </>})()}

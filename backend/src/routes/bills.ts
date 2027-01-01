@@ -37,6 +37,8 @@ const billSchema = z.object({
   subject: z.string().trim().max(300).optional().nullable(),
   modelNo: z.string().trim().max(100).optional().nullable(),
   notes: z.string().trim().max(2000).optional().nullable(),
+  rawMaterialImagePath: z.string().trim().max(1000).optional().nullable(),
+  rawMaterialPriceFils: z.coerce.number().int().nonnegative().max(1000000000).optional().nullable(),
   lines: z.array(lineSchema).min(1),
 });
 
@@ -72,7 +74,9 @@ router.post("/", asyncHandler(async (req, res) => {
   if (orders.some(order => order.customerId !== customer.id)) throw new AppError("Invoice lines must belong to the selected customer", 400, "CUSTOMER_MISMATCH");
   if (orders.some(order => order.status === "CANCELLED")) throw new AppError("Cancelled orders cannot be billed", 400, "ORDER_CANCELLED");
 
-  const totalFils = input.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceFils, 0);
+  const linesTotalFils = input.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceFils, 0);
+  const rawMaterialPriceFils = input.rawMaterialPriceFils && input.rawMaterialPriceFils > 0 ? input.rawMaterialPriceFils : null;
+  const totalFils = linesTotalFils + (rawMaterialPriceFils ?? 0);
   const year = new Date().getFullYear();
   const count = await prisma.invoice.count();
   const invoice = await prisma.invoice.create({
@@ -85,6 +89,8 @@ router.post("/", asyncHandler(async (req, res) => {
       subject: input.subject ?? null,
       modelNo: input.modelNo ?? null,
       notes: input.notes ?? null,
+      rawMaterialImagePath: input.rawMaterialImagePath ?? null,
+      rawMaterialPriceFils,
       totalFils,
       paidAmountFils: 0,
       paymentStatus: "UNPAID",
@@ -154,7 +160,10 @@ router.patch("/:id", asyncHandler(async (req, res) => {
   if (orders.some(order => order.customerId !== customer.id)) throw new AppError("Invoice lines must belong to the selected customer", 400, "CUSTOMER_MISMATCH");
   if (orders.some(order => order.status === "CANCELLED")) throw new AppError("Cancelled orders cannot be billed", 400, "ORDER_CANCELLED");
 
-  const totalFils = input.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceFils, 0);
+  const linesTotalFils = input.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceFils, 0);
+  const rawMaterialPriceFils = input.rawMaterialPriceFils && input.rawMaterialPriceFils > 0 ? input.rawMaterialPriceFils : null;
+  const totalFils = linesTotalFils + (rawMaterialPriceFils ?? 0);
+  const nextRawMaterialImagePath = input.rawMaterialImagePath !== undefined ? (input.rawMaterialImagePath ?? null) : existing.rawMaterialImagePath;
   const invoice = await prisma.invoice.update({
     where: { id: existing.id },
     data: {
@@ -166,6 +175,8 @@ router.patch("/:id", asyncHandler(async (req, res) => {
       subject: input.subject ?? null,
       modelNo: input.modelNo ?? null,
       notes: input.notes ?? null,
+      rawMaterialImagePath: nextRawMaterialImagePath,
+      rawMaterialPriceFils,
       totalFils,
       paymentStatus: computePaymentStatus(totalFils, existing.paidAmountFils),
       lines: {
@@ -193,6 +204,10 @@ router.patch("/:id", asyncHandler(async (req, res) => {
     throw error;
   });
 
+  if (existing.rawMaterialImagePath && existing.rawMaterialImagePath !== nextRawMaterialImagePath) {
+    await deleteStoredImage(existing.rawMaterialImagePath);
+  }
+
   res.json({ data: invoice });
 }));
 
@@ -214,6 +229,16 @@ router.post("/:id/model-image", imageUpload.single("image"), asyncHandler(async 
   const stored = await saveValidatedImage(req.file, "invoice-model");
   await deleteStoredImage(invoice.modelImagePath);
   const updated = await prisma.invoice.update({ where: { id: invoice.id }, data: { modelImagePath: stored.path }, include });
+  res.status(201).json({ data: updated });
+}));
+
+router.post("/:id/raw-material-image", imageUpload.single("image"), asyncHandler(async (req, res) => {
+  const invoice = await prisma.invoice.findUnique({ where: { id: req.params.id } });
+  if (!invoice) throw new AppError("Invoice not found", 404, "INVOICE_NOT_FOUND");
+  if (!req.file) throw new AppError("A JPG, PNG, or WEBP image is required", 400, "IMAGE_REQUIRED");
+  const stored = await saveValidatedImage(req.file, "invoice-raw-material");
+  await deleteStoredImage(invoice.rawMaterialImagePath);
+  const updated = await prisma.invoice.update({ where: { id: invoice.id }, data: { rawMaterialImagePath: stored.path }, include });
   res.status(201).json({ data: updated });
 }));
 
