@@ -1,8 +1,10 @@
 import { Router } from "express";
+import { adminOnly } from "../middleware/auth.js";
 import { prisma } from "../config/prisma.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
+router.use(adminOnly);
 
 const closedStatuses = { notIn: ["CANCELLED" as const] };
 const activeOrderStatuses = { notIn: ["DELIVERED" as const, "CANCELLED" as const] };
@@ -33,6 +35,7 @@ router.get("/summary", asyncHandler(async (_req, res) => {
     pendingPayments,
     recentOrders,
     topDesigns,
+    allInvoices,
   ] = await Promise.all([
     prisma.customer.count({ where: { status: "ACTIVE" } }),
     prisma.order.count(),
@@ -107,7 +110,82 @@ router.get("/summary", asyncHandler(async (_req, res) => {
       include: { garmentMaster: true, _count: { select: { orderDesigns: true } } },
       orderBy: { name: "asc" },
     }),
+    prisma.invoice.findMany({
+      select: {
+        id: true,
+        invoiceNo: true,
+        totalFils: true,
+        paidAmountFils: true,
+        paymentStatus: true,
+        issuedAt: true,
+        customer: { select: { name: true } },
+        order: { select: { orderNo: true } },
+        lines: { select: { orderNo: true }, take: 1, orderBy: { createdAt: "asc" } },
+      },
+      orderBy: { issuedAt: "desc" },
+    }),
   ]);
+
+  const invoiceSummary = (() => {
+    let paidCount = 0;
+    let partialCount = 0;
+    let unpaidCount = 0;
+    let totalFils = 0;
+    let paidFils = 0;
+    let balanceFils = 0;
+
+    for (const inv of allInvoices) {
+      const bal = Math.max(0, inv.totalFils - inv.paidAmountFils);
+      totalFils += inv.totalFils;
+      paidFils += inv.paidAmountFils;
+      balanceFils += bal;
+      const status =
+        inv.paidAmountFils <= 0
+          ? "UNPAID"
+          : inv.paidAmountFils >= inv.totalFils
+            ? "PAID"
+            : "PARTIAL";
+      if (status === "PAID") paidCount += 1;
+      else if (status === "PARTIAL") partialCount += 1;
+      else unpaidCount += 1;
+    }
+
+    const pendingInvoices = allInvoices
+      .map(inv => {
+        const bal = Math.max(0, inv.totalFils - inv.paidAmountFils);
+        const status =
+          inv.paidAmountFils <= 0
+            ? "UNPAID"
+            : inv.paidAmountFils >= inv.totalFils
+              ? "PAID"
+              : "PARTIAL";
+        return {
+          id: inv.id,
+          invoiceNo: inv.invoiceNo,
+          orderNo: inv.order?.orderNo ?? inv.lines[0]?.orderNo ?? null,
+          customerName: inv.customer?.name ?? "Customer",
+          totalFils: inv.totalFils,
+          paidAmountFils: inv.paidAmountFils,
+          balanceFils: bal,
+          paymentStatus: status,
+          issuedAt: inv.issuedAt.toISOString(),
+        };
+      })
+      .filter(inv => inv.paymentStatus !== "PAID")
+      .sort((a, b) => b.balanceFils - a.balanceFils || b.issuedAt.localeCompare(a.issuedAt))
+      .slice(0, 6);
+
+    return {
+      totalCount: allInvoices.length,
+      paidCount,
+      partialCount,
+      unpaidCount,
+      totalFils,
+      paidFils,
+      balanceFils,
+      pendingInvoices,
+    };
+  })();
 
   const shopTotals = new Map(shopOrderTotals.map(item => [
     item.shopId ?? "",
@@ -155,6 +233,7 @@ router.get("/summary", asyncHandler(async (_req, res) => {
         (outstandingTotals._sum.totalAmountFils ?? 0) - (outstandingTotals._sum.paidAmountFils ?? 0),
       ),
       delayed,
+      invoiceSummary,
       shops: shops.map(shop => {
         const totals = shopTotals.get(shop.id);
         return {

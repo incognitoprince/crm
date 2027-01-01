@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../config/prisma.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { adminOnly } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -19,9 +20,24 @@ router.get("/", asyncHandler(async (_req, res) => {
   res.json({ data: garments });
 }));
 
-router.post("/", asyncHandler(async (req, res) => {
+router.post("/", adminOnly, asyncHandler(async (req, res) => {
   const input = garmentSchema.parse(req.body);
   const name = input.name.replace(/\s+/g, " ");
+
+  // A deleted garment is soft-deactivated to preserve historical references.
+  // Re-adding the same name should reactivate that record instead of failing
+  // the unique name constraint or creating a duplicate.
+  const existing = await prisma.garment.findUnique({ where: { name } });
+  if (existing) {
+    if (existing.active) throw new AppError("Garment already exists", 409, "GARMENT_EXISTS");
+    const garment = await prisma.garment.update({
+      where: { id: existing.id },
+      data: { active: input.active ?? true },
+    });
+    res.status(200).json({ data: garment });
+    return;
+  }
+
   const garment = await prisma.garment.create({
     data: { name, active: input.active ?? true },
   }).catch(error => {
@@ -31,7 +47,7 @@ router.post("/", asyncHandler(async (req, res) => {
   res.status(201).json({ data: garment });
 }));
 
-router.patch("/:id", asyncHandler(async (req, res) => {
+router.patch("/:id", adminOnly, asyncHandler(async (req, res) => {
   const input = garmentSchema.partial().parse(req.body);
   const garment = await prisma.garment.update({
     where: { id: req.params.id },

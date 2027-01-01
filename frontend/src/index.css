@@ -9,72 +9,520 @@ body,
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: #f7f5f0;
+  color: #132a2e;
+  @apply antialiased;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 @layer components {
   main > div {
-    @apply text-slate-800;
+    color: #132a2e;
   }
 
-  main h3 {
+  main h1,
+  main h2,
+  main h3,
+  main h4 {
     @apply tracking-tight;
   }
 
-  main input:not([type="file"]),
+  main input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
   main select,
   main textarea {
-    @apply rounded-lg border border-slate-200 bg-white text-slate-700 shadow-none transition;
+    @apply rounded-xl border border-[#E0D9CD] bg-[#FAF9F6] text-[#132A2E] shadow-none transition placeholder:text-[#849598];
   }
 
-  main input:not([type="file"]):focus,
+  main input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus,
   main select:focus,
   main textarea:focus {
-    @apply border-blue-400 ring-2 ring-blue-100 outline-none;
+    background-color: #ffffff;
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+    @apply outline-none;
   }
 
   main button.bg-navy-900 {
-    @apply bg-blue-600;
+    background-color: #0f766e;
   }
 
   main button.bg-navy-900:hover {
-    @apply bg-blue-700;
+    background-color: #0b5e58;
   }
 
   main .rounded-xl.border.bg-white,
+  main .rounded-2xl.border.bg-white,
   main section.rounded-xl,
   main article.rounded-xl {
-    @apply border-slate-200/80 shadow-[0_2px_12px_rgba(15,31,53,0.055)];
+    border-color: #e6e0d6;
+    box-shadow: 0 1px 2px rgba(16, 52, 59, 0.03), 0 6px 20px rgba(16, 52, 59, 0.035);
   }
 
   main table thead {
-    @apply bg-slate-50;
+    background-color: #faf9f6;
   }
 
   main table th {
-    @apply font-semibold text-slate-600;
+    @apply font-semibold text-[#546B6E];
   }
 
   main table td {
-    @apply border-slate-100;
+    border-color: #eee9e0;
   }
 
   main .bg-slate-50 {
-    background-color: #f7f9fc;
+    background-color: #faf9f6;
   }
 
   main .border-sand-100 {
-    border-color: #e2e8f0;
+    border-color: #e6e0d6;
   }
 
   main .text-navy-900 {
-    color: #102a54;
+    color: #132a2e;
   }
+
+  .crm-card {
+    background-color: #ffffff;
+    border: 1px solid #e6e0d6;
+    box-shadow: 0 1px 2px rgba(16, 52, 59, 0.03), 0 6px 20px rgba(16, 52, 59, 0.035);
+  }
+
+  .crm-btn-primary {
+    background-color: #0f766e;
+    color: #ffffff;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold shadow-sm transition hover:bg-[#0B5E58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .crm-btn-secondary {
+    background-color: #ffffff;
+    color: #132a2e;
+    border: 1px solid #e0d9cd;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition hover:bg-[#FAF9F6] hover:border-[#CFC5B5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/25 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .crm-btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .crm-eyebrow {
+    color: #8d6531;
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em];
+  }
+}
+
+/* Hide the browser's native dd-mm-yyyy segments while the custom date hint is shown.
+   Keep the native calendar control and reveal the selected date once a value exists. */
+.date-filter-input:not(.has-value)::-webkit-datetime-edit {
+  color: transparent;
 }
 
 @media (max-width: 1023px) {
   main {
     padding-top: 1rem;
+  }
+}
+
+@keyframes crmFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.crm-fade {
+  animation: crmFadeIn 0.22s ease-out;
+}
+
+@keyframes tailorNeedleBob {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  50% { transform: translate(0px, -5px) rotate(-3deg); }
+}
+
+@keyframes tailorNeedleStitch {
+  0%, 100% { transform: translate(0px, -2px) rotate(-6deg); }
+  45% { transform: translate(0px, 9px) rotate(2deg); }
+  65% { transform: translate(0px, 6px) rotate(0deg); }
+}
+
+@keyframes tailorSpoolSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tailorThreadFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes tailorScissorSnip {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  35% { transform: rotate(-18deg) scale(1.08); }
+  70% { transform: rotate(6deg) scale(1.02); }
+}
+
+@keyframes avatarAbsorbPop {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 149, 91, 0); }
+  45% { transform: scale(1.28); box-shadow: 0 0 0 8px rgba(194, 149, 91, 0.35); }
+  75% { transform: scale(0.95); box-shadow: 0 0 0 12px rgba(15, 118, 110, 0.14); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+}
+
+@keyframes portalRingExpand {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+}
+
+.tailor-needle-idle {
+  animation: tailorNeedleBob 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tailor-needle-active {
+  animation: tailorNeedleStitch 0.48s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tailor-spool-spin {
+  animation: tailorSpoolSpin 1.8s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tailor-thread-flow {
+  animation: tailorThreadFlow 0.75s linear infinite;
+}
+
+.tailor-scissor-snip {
+  animation: tailorScissorSnip 0.42s ease-in-out;
+}
+
+.avatar-absorb-pop {
+  animation: avatarAbsorbPop 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portal-ring-expand {
+  animation: portalRingExpand 0.62s ease-out forwards;
+}
+
+@keyframes dashRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dashBarGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes dashLivePulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  70%, 100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.dash-rise {
+  animation: dashRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-bar-grow {
+  transform-origin: left center;
+  animation: dashBarGrow 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-live-pulse {
+  animation: dashLivePulse 2s ease-out infinite;
+}
+
+@keyframes sceneIn {
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes sceneBarWave { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1); } }
+@keyframes sceneArmPoint { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes sceneTapeWrap { 0%, 100% { stroke-dashoffset: 38; } 50% { stroke-dashoffset: 0; } }
+@keyframes scenePencilWrite { 0%, 100% { transform: translate(0, 0) rotate(-18deg); } 33% { transform: translate(6px, 0) rotate(-12deg); } 66% { transform: translate(2px, 5px) rotate(-18deg); } }
+@keyframes sceneLineDraw { 0% { stroke-dashoffset: 24; } 60%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 24; } }
+@keyframes sceneNeedleBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+@keyframes sceneSeamSlide { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes sceneSwatchFanL { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(-24deg); } }
+@keyframes sceneSwatchFanR { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(22deg); } }
+@keyframes sceneCoinDrop { 0% { transform: translateY(-9px); opacity: 0; } 35% { opacity: 1; } 75% { transform: translateY(3px); opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
+@keyframes scenePaperPrint { 0% { transform: translateY(-10px); opacity: 0.4; } 45%, 80% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(2px); opacity: 0.85; } }
+@keyframes sceneAwningSway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+@keyframes sceneGlowPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes sceneSnipTool { 0%, 100% { transform: rotate(0deg); } 35% { transform: rotate(-16deg); } 65% { transform: rotate(8deg); } }
+@keyframes sceneShieldPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+@keyframes sceneHeadNod { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(5deg); } }
+@keyframes sceneFloatSoft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+.scene-enter { animation: sceneIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.scene-bar-1 { transform-origin: bottom; transform-box: fill-box; animation: sceneBarWave 1.8s ease-in-out infinite; }
+.scene-bar-2 { transform-origin: bottom; transform-box: fill-box; animation: sceneBarWave 1.8s ease-in-out 0.3s infinite; }
+.scene-bar-3 { transform-origin: bottom; transform-box: fill-box; animation: sceneBarWave 1.8s ease-in-out 0.6s infinite; }
+.scene-point { transform-origin: 36px 46px; animation: sceneArmPoint 2.2s ease-in-out infinite; }
+.scene-tape { stroke-dasharray: 38; animation: sceneTapeWrap 2.6s ease-in-out infinite; }
+.scene-pencil { transform-origin: center; transform-box: fill-box; animation: scenePencilWrite 1.7s ease-in-out infinite; }
+.scene-line { stroke-dasharray: 24; animation: sceneLineDraw 2.2s ease-in-out infinite; }
+.scene-line-2 { stroke-dasharray: 24; animation: sceneLineDraw 2.2s ease-in-out 0.5s infinite; }
+.scene-needle { animation: sceneNeedleBob 0.55s ease-in-out infinite; }
+.scene-seam { animation: sceneSeamSlide 1s linear infinite; }
+.scene-sw-l { transform-origin: 76px 56px; animation: sceneSwatchFanL 3.2s ease-in-out infinite; }
+.scene-sw-r { transform-origin: 76px 56px; animation: sceneSwatchFanR 3.2s ease-in-out infinite; }
+.scene-coin { animation: sceneCoinDrop 2s ease-in infinite; }
+.scene-paper { animation: scenePaperPrint 2.6s ease-in-out infinite; }
+.scene-awning { animation: sceneAwningSway 2.8s ease-in-out infinite; }
+.scene-glow { animation: sceneGlowPulse 2.2s ease-in-out infinite; }
+.scene-snip { transform-origin: center; transform-box: fill-box; animation: sceneSnipTool 1.8s ease-in-out infinite; }
+.scene-shield { transform-origin: center; transform-box: fill-box; animation: sceneShieldPulse 2.4s ease-in-out infinite; }
+.scene-nod { transform-origin: center bottom; transform-box: fill-box; animation: sceneHeadNod 2.6s ease-in-out infinite; }
+.scene-float { animation: sceneFloatSoft 2.6s ease-in-out infinite; }
+
+@keyframes pocketPop {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  70% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.005); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes pocketRowHighlight {
+  0% { background-color: rgba(13, 148, 136, 0.16); }
+  100% { background-color: transparent; }
+}
+
+@keyframes pocketTotalPulse {
+  0% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pocketSheetSlideUp {
+  from { transform: translate3d(0, 100%, 0); opacity: 0.7; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+@keyframes pocketFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.pocket-pop { animation: pocketPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.pocket-row { animation: pocketRowHighlight 0.85s ease-out; }
+.pocket-total { animation: pocketTotalPulse 0.3s ease-out; }
+.pocket-sheet { animation: pocketSheetSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pocket-fade { animation: pocketFadeIn 0.22s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tailor-needle-idle,
+  .tailor-needle-active,
+  .tailor-spool-spin,
+  .tailor-thread-flow,
+  .tailor-scissor-snip,
+  .avatar-absorb-pop,
+  .portal-ring-expand,
+  .dash-rise,
+  .dash-bar-grow,
+  .dash-live-pulse,
+  .scene-enter,
+  .scene-bar-1,
+  .scene-bar-2,
+  .scene-bar-3,
+  .scene-point,
+  .scene-tape,
+  .scene-pencil,
+  .scene-line,
+  .scene-line-2,
+  .scene-needle,
+  .scene-seam,
+  .scene-sw-l,
+  .scene-sw-r,
+  .scene-coin,
+  .scene-paper,
+  .scene-awning,
+  .scene-glow,
+  .scene-snip,
+  .scene-shield,
+  .scene-nod,
+  .scene-float,
+  .pocket-pop,
+  .pocket-row,
+  .pocket-total,
+  .pocket-sheet,
+  .pocket-fade,
+  .crm-fade {
+    animation: none !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .invoice-printable,
+  .invoice-printable * {
+    visibility: visible !important;
+  }
+
+  .invoice-printable {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    transform: none !important;
+    transform-origin: top left !important;
+  }
+
+  /* Remove screen-only scrolling and the 720px mobile preview minimum
+     so the complete invoice table fits inside the printable A4 content area. */
+  .invoice-printable,
+  .invoice-printable * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .invoice-printable {
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  .invoice-printable [data-invoice-table-wrap] {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    border: 0 !important;
+  }
+
+  .invoice-printable [data-invoice-table] {
+    display: table !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+
+  .invoice-printable [data-invoice-table] th,
+  .invoice-printable [data-invoice-table] td {
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    padding: 6px 5px !important;
+    vertical-align: middle !important;
+  }
+
+  .invoice-printable [data-invoice-table] td:nth-child(2) {
+    font-size: 12px !important;
+    letter-spacing: 0;
+  }
+
+  .invoice-printable [data-invoice-table] thead {
+    display: table-header-group !important;
+  }
+
+  .invoice-printable [data-invoice-table] tfoot {
+    display: table-footer-group !important;
+  }
+
+  .invoice-printable tr,
+  .invoice-printable img {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .invoice-printable [data-invoice-logo] {
+    display: block !important;
+    width: 112px !important;
+    height: 96px !important;
+    min-width: 112px !important;
+    max-width: 112px !important;
+    max-height: 96px !important;
+    object-fit: contain !important;
+  }
+
+  .invoice-printable [data-invoice-design-image] {
+    display: block !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    object-fit: contain !important;
+  }
+  .invoice-printable [data-invoice-footer] {
+    overflow: visible !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Keep both signature labels inside the printable A4 area.
+     The previous extra bottom padding and 8mm top margin pushed them
+     beyond the page edge in Chrome's print renderer. */
+  .invoice-printable [data-invoice-signatures] {
+    display: grid !important;
+    min-height: 9mm !important;
+    margin-top: 2mm !important;
+    padding: 0 0 1mm !important;
+    line-height: 1.4 !important;
+    overflow: visible !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .invoice-printable [data-invoice-signatures] > div {
+    display: block !important;
+    min-height: 5mm !important;
+    padding-top: 1mm !important;
+    line-height: 1.4 !important;
+    overflow: visible !important;
   }
 }
