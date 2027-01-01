@@ -284,13 +284,13 @@ export function BillsPage() {
 
   if(loading)return <LoadingState label="Loading billing workspace…"/>;
 
-  return <div className="mx-auto w-full min-w-0 max-w-[1400px] space-y-4 px-0 sm:space-y-5 sm:px-1">
+  return <div className="w-full min-w-0 space-y-4 px-0 sm:space-y-5">
     <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Invoices</p><h3 className="mt-1 text-2xl font-semibold text-navy-900">{editingInvoiceId?"Edit Invoice":"Bills / Invoices"}</h3><p className="mt-1 text-sm text-slate-600">{editingInvoiceId?"Update any invoice detail, line item, quantity, rate or image.":"Select one order, then enter a separate quantity and rate for each size. Add another item only when billing a different order or garment."}</p></div>
       <Link to="/bills" className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-navy-900">Back to Invoices</Link>
     </section>
     {error&&<ErrorState message={error}/>}
-    <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(420px,.9fr)]">
+    <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
       <section className="space-y-5">
         {existingOrderAlert && existingOrderAlert.invoices.length > 0 && (
           <div
@@ -475,10 +475,10 @@ export function BillsPage() {
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={()=>navigate(editingInvoiceId?"/bills/"+editingInvoiceId:"/orders")} className="w-full rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium sm:w-auto sm:py-2.5">Cancel</button><button type="button" disabled={saving} onClick={()=>void save()} className="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto sm:py-2.5">{saving?(editingInvoiceId?"Updating…":"Creating…"):(editingInvoiceId?"Update Invoice":"Create Bill")}</button></div>
       </section>
 
-      <aside className="xl:sticky xl:top-[84px] xl:max-h-[calc(100vh-100px)] xl:self-start xl:overflow-y-auto">
+      <aside className="xl:sticky xl:top-[84px] xl:max-h-[calc(100vh-100px)] xl:self-start xl:overflow-y-auto xl:pr-1">
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-2 shadow-sm sm:p-3">
           <div className="mb-3 flex items-center justify-between px-2"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Live preview</p><p className="text-sm font-semibold text-navy-900">Customer bill</p></div><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">{editingInvoiceId?"Editing":"Draft"}</span></div>
-          <div className="invoice-paper min-w-0 overflow-hidden bg-white p-2 text-[12px] text-slate-900 shadow-sm sm:p-3">
+          <div className="invoice-paper min-w-0 overflow-hidden bg-white p-2.5 text-[12px] text-slate-900 shadow-sm sm:p-4">
             {(()=>{const shop=shops.find(s=>s.id===shopId);const customer=customers.find(c=>c.id===customerId);const previewRows=lines.flatMap((l,i)=>l.orderId&&l.sizeBreakdowns.length?l.sizeBreakdowns.filter(row=>row.size.trim()&&Number(row.quantity)>0).map((row,j)=>({key:i+"-"+j,line:l,size:row.size,quantity:Number(row.quantity),rate:Number(row.rate||0),total:Number(row.quantity||0)*Number(row.rate||0)})):Number(l.quantity)>0?[{key:String(i),line:l,size:"—",quantity:Number(l.quantity),rate:Number(l.rate||0),total:Number(l.quantity||0)*Number(l.rate||0)}]:[]);const showOrderDate=includeOrderDate&&previewRows.some(row=>Boolean(row.line.orderDate||orders.find(order=>order.id===row.line.orderId)?.orderDate));const showOrderDetails=previewRows.some(row=>Boolean(row.line.description.trim()));const columnWidths=invoiceColumnWidths(showOrderDate,showOrderDetails);const totalColumns=5+(showOrderDate?1:0)+(showOrderDetails?1:0);return <>
               <InvoiceHeader shop={shop}/>
               <div className="py-2 text-center"><h1 className="text-xl font-bold underline">INVOICE</h1></div>
@@ -487,14 +487,14 @@ export function BillsPage() {
                 <div className="sm:text-right"><p>Invoice Date: {invoiceDate?new Date(invoiceDate+"T12:00:00").toLocaleDateString("en-GB"):"—"}</p><p>Invoice No: {invoiceNo||"Auto"}</p>{modelNo&&<p>Model No: {modelNo}</p>}</div>
               </div>
               <div className="mt-2 overflow-x-auto border border-slate-700">
-                <table className="w-full min-w-[640px] table-fixed border-collapse text-[13px] leading-snug sm:text-[14px]">
+                <table className="w-full table-fixed border-collapse text-[12px] leading-snug 2xl:text-[13px]">
                   <colgroup>{columnWidths.map((width,index)=><col key={index} style={{width}}/>)}</colgroup>
                   <thead><tr className="bg-slate-50">
                     <th className="break-words border border-slate-700 p-1.5 align-middle">Image</th>
                     {showOrderDate&&<th className="break-words border border-slate-700 p-1.5 align-middle">Order Date &amp; Time</th>}
                     {showOrderDetails&&<th className="break-words border border-slate-700 p-1.5 align-middle">Order Details</th>}
                     <th className="break-words border border-slate-700 p-1.5 align-middle">Size</th>
-                    <th className="border border-slate-700 p-1.5 align-middle">Quantity</th>
+                    <th className="break-words border border-slate-700 p-1.5 align-middle">Quantity</th>
                     <th className="break-words border border-slate-700 p-1.5 align-middle">Rate Per Piece<br/>(K.D.)</th>
                     <th className="break-words border border-slate-700 p-1.5 align-middle">Total</th>
                   </tr></thead>
@@ -507,20 +507,20 @@ export function BillsPage() {
                     const orderDate=row.line.orderDate||toLocalDateTime(orders.find(order=>order.id===row.line.orderId)?.orderDate??"");
                     return <tr key={row.key} className="align-middle">
                       {firstImageRow&&<td rowSpan={rowSpan} className="border border-slate-700 p-1 text-center align-middle">{groupImage?<img src={groupImage} className="mx-auto h-28 w-full max-w-full object-contain" alt="Design"/>:"—"}</td>}
-                      {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[12px] align-middle">{orderDate?new Date(orderDate).toLocaleString("en-GB"):"—"}</td>}
+                      {showOrderDate&&<td className="break-words border border-slate-700 p-1 text-center text-[11px] align-middle 2xl:p-1.5 2xl:text-[12px]">{orderDate?new Date(orderDate).toLocaleString("en-GB"):"—"}</td>}
                       {showOrderDetails&&firstImageRow&&<td rowSpan={rowSpan} className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.line.description.replace(/\s*·\s*/g," ").trim()}</td>}
-                      <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.size}</td>
-                      <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.quantity}</td>
-                      <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{row.rate.toFixed(3)}</td>
-                      <td className="break-words border border-slate-700 p-1.5 text-right align-middle">{row.total.toFixed(3)}</td>
+                      <td className="break-words border border-slate-700 p-1 text-center align-middle 2xl:p-1.5">{row.size}</td>
+                      <td className="break-words border border-slate-700 p-1 text-center align-middle 2xl:p-1.5">{row.quantity}</td>
+                      <td className="break-words border border-slate-700 p-1 text-center align-middle tabular-nums 2xl:p-1.5">{row.rate.toFixed(3)}</td>
+                      <td className="break-words border border-slate-700 p-1.5 text-right align-middle tabular-nums">{row.total.toFixed(3)}</td>
                     </tr>;
                   })}</tbody>
                   <tfoot>
                     {hasRawMaterial ? (
-                      <tr><td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">ITEMS SUBTOTAL</td><td className="border border-slate-700 p-2 text-right font-bold">{(itemsSubtotal/1000).toFixed(3)}</td></tr>
+                      <tr><td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">ITEMS SUBTOTAL</td><td className="border border-slate-700 p-2 text-right font-bold tabular-nums">{(itemsSubtotal/1000).toFixed(3)}</td></tr>
                     ) : (
                       <>
-                        <tr><td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td><td className="border border-slate-700 p-2 text-right font-bold">{(total/1000).toFixed(3)}</td></tr>
+                        <tr><td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {previewRows.reduce((sum,row)=>sum+row.quantity,0)}</td><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td><td className="border border-slate-700 p-2 text-right font-bold tabular-nums">{(total/1000).toFixed(3)}</td></tr>
                         <tr><td colSpan={totalColumns} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{previewAmountWords(Math.round(total))}</td></tr>
                       </>
                     )}
@@ -529,8 +529,8 @@ export function BillsPage() {
               </div>
               {hasRawMaterial&&(
                 <div className="mt-2 border border-slate-700">
-                  <table className="w-full table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
-                    <colgroup><col style={{width:"22%"}}/><col style={{width:"64%"}}/><col style={{width:"14%"}}/></colgroup>
+                  <table className="w-full table-fixed border-collapse text-[12px] leading-snug 2xl:text-[13px]">
+                    <colgroup><col style={{width:"22%"}}/><col style={{width:"60%"}}/><col style={{width:"18%"}}/></colgroup>
                     <thead>
                       <tr className="bg-slate-50">
                         <th className="border border-slate-700 p-1.5 text-center align-middle">Raw Material</th>
@@ -546,11 +546,11 @@ export function BillsPage() {
                             : "—"}
                         </td>
                         <td className="whitespace-pre-wrap break-words border border-slate-700 p-2 text-left align-middle font-medium">{rawMaterialDetails.trim() || "Raw Material Cost"}</td>
-                        <td className="border border-slate-700 p-2 text-right align-middle">{rawMaterialFils > 0 ? (rawMaterialFils/1000).toFixed(3) : "—"}</td>
+                        <td className="border border-slate-700 p-2 text-right align-middle tabular-nums">{rawMaterialFils > 0 ? (rawMaterialFils/1000).toFixed(3) : "—"}</td>
                       </tr>
                     </tbody>
                     <tfoot>
-                      <tr><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL (incl. Raw Material)</td><td className="border border-slate-700 p-2 text-right font-bold">{(total/1000).toFixed(3)}</td></tr>
+                      <tr><td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL (incl. Raw Material)</td><td className="border border-slate-700 p-2 text-right font-bold tabular-nums">{(total/1000).toFixed(3)}</td></tr>
                       <tr><td colSpan={3} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{previewAmountWords(Math.round(total))}</td></tr>
                     </tfoot>
                   </table>

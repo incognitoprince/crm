@@ -300,7 +300,7 @@ export function BillPage(){
        {hasRawMaterial&&(
          <div className="mt-2 border border-slate-700">
            <table className="w-full table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
-             <colgroup><col style={{width:"22%"}}/><col style={{width:"64%"}}/><col style={{width:"14%"}}/></colgroup>
+             <colgroup><col style={{width:"22%"}}/><col style={{width:"60%"}}/><col style={{width:"18%"}}/></colgroup>
              <thead>
                <tr className="bg-slate-50">
                  <th className="border border-slate-700 p-1.5 text-center align-middle">Raw Material</th>
@@ -316,13 +316,13 @@ export function BillPage(){
                      : "—"}
                  </td>
                  <td className="whitespace-pre-wrap break-words border border-slate-700 p-2 text-left align-middle font-medium">{rawMaterialDetails || "Raw Material Cost"}</td>
-                 <td className="border border-slate-700 p-2 text-right align-middle">{rawMaterialPriceFils !== null ? (rawMaterialPriceFils/1000).toFixed(3) : "—"}</td>
+                 <td className="border border-slate-700 p-2 text-right align-middle tabular-nums">{rawMaterialPriceFils !== null ? (rawMaterialPriceFils/1000).toFixed(3) : "—"}</td>
                </tr>
              </tbody>
              <tfoot>
                <tr>
                  <td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL (incl. Raw Material)</td>
-                 <td className="border border-slate-700 p-2 text-right font-bold">{(invoice.totalFils/1000).toFixed(3)}</td>
+                 <td className="border border-slate-700 p-2 text-right font-bold tabular-nums">{(invoice.totalFils/1000).toFixed(3)}</td>
                </tr>
                <tr>
                  <td colSpan={3} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{words(invoice.totalFils)}</td>
