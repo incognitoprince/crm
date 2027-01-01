@@ -303,6 +303,38 @@ body {
 .scene-nod { transform-origin: center bottom; transform-box: fill-box; animation: sceneHeadNod 2.6s ease-in-out infinite; }
 .scene-float { animation: sceneFloatSoft 2.6s ease-in-out infinite; }
 
+@keyframes pocketPop {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  70% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.005); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes pocketRowHighlight {
+  0% { background-color: rgba(13, 148, 136, 0.16); }
+  100% { background-color: transparent; }
+}
+
+@keyframes pocketTotalPulse {
+  0% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pocketSheetSlideUp {
+  from { transform: translate3d(0, 100%, 0); opacity: 0.7; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+@keyframes pocketFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.pocket-pop { animation: pocketPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.pocket-row { animation: pocketRowHighlight 0.85s ease-out; }
+.pocket-total { animation: pocketTotalPulse 0.3s ease-out; }
+.pocket-sheet { animation: pocketSheetSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pocket-fade { animation: pocketFadeIn 0.22s ease both; }
+
 @media (prefers-reduced-motion: reduce) {
   .tailor-needle-idle,
   .tailor-needle-active,
@@ -335,6 +367,11 @@ body {
   .scene-shield,
   .scene-nod,
   .scene-float,
+  .pocket-pop,
+  .pocket-row,
+  .pocket-total,
+  .pocket-sheet,
+  .pocket-fade,
   .crm-fade {
     animation: none !important;
   }
