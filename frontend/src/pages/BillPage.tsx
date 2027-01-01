@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, Download, Image as ImageIcon, Pencil, Printer, Share2 } from "lucide-react";
 import { getBill, resolveMediaUrl } from "../services/api";
 import { ErrorState } from "../components/ErrorState";
 import { InvoiceHeader } from "../components/InvoiceHeader";
@@ -222,118 +223,172 @@ export function BillPage(){
  const columnWidths=invoiceColumnWidths(showOrderDate,showOrderDetails);
  const totalColumns=5+(showOrderDate?1:0)+(showOrderDetails?1:0);
 
- return <div className="mx-auto max-w-[1050px] space-y-5">
-   <div className="flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
-    <Link to="/bills" className="text-sm font-medium text-blue-700">← Back to Bills</Link>
-    <div className="flex flex-wrap gap-2">
-      <Link to={`/bills?edit=${invoice.id}`} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800">Edit Invoice</Link>
-      <button disabled={busy} onClick={()=>void downloadPdf()} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Download PDF</button>
-      <button disabled={busy} onClick={()=>void downloadImage()} className="rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 disabled:opacity-50">Download Image</button>
-      <button disabled={busy} onClick={()=>void shareImage()} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 disabled:opacity-50">{busy?"Preparing…":"Share Image"}</button>
-      <button disabled={busy} onClick={()=>window.print()} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">Print</button>
-    </div>
+ const statusStyles: Record<string, string> = {
+   PAID: "border-emerald-300/35 bg-emerald-500/20 text-emerald-100",
+   PARTIAL: "border-amber-300/35 bg-amber-500/20 text-amber-100",
+   UNPAID: "border-rose-300/35 bg-rose-500/20 text-rose-100",
+ };
+
+ return <div className="mx-auto max-w-[1080px] space-y-4 sm:space-y-5">
+   {/* Pocket Sheet deep teal header */}
+   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#10343B] px-4 py-3.5 text-white shadow-sm print:hidden sm:px-5 sm:py-4">
+     <div className="min-w-0">
+       <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9CC0C5]">Invoices</p>
+       <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
+         <h3 className="truncate text-xl font-bold leading-tight tabular-nums sm:text-2xl">{invoice.invoiceNo}</h3>
+         {invoice.paymentStatus && (
+           <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${statusStyles[invoice.paymentStatus] ?? "border-white/20 bg-white/10 text-white"}`}>
+             {invoice.paymentStatus}
+           </span>
+         )}
+       </div>
+       <p className="mt-0.5 truncate text-xs text-[#B6D0D4]">
+         {customer?.name ?? "Customer"} · {date(invoice.issuedAt)} · {totalQty} pcs · KWD {(invoice.totalFils/1000).toFixed(3)}
+       </p>
+     </div>
+     <div className="flex flex-wrap items-center gap-2">
+       <Link to="/bills" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20">
+         <ArrowLeft className="h-3.5 w-3.5" /> Back to Bills
+       </Link>
+       <Link to={`/bills?edit=${invoice.id}`} className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20">
+         <Pencil className="h-3.5 w-3.5" /> Edit Invoice
+       </Link>
+     </div>
    </div>
-   {error&&<div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 print:hidden">{error}</div>}
 
-   <article ref={invoiceRef} className="invoice-paper invoice-printable min-w-0 w-full overflow-hidden bg-white p-2 text-slate-900 shadow-[0_8px_35px_rgba(15,31,53,.10)] sm:p-3 md:p-4 print:p-0 print:shadow-none">
-     <div data-invoice-header><InvoiceHeader shop={shop} /></div>
+   {/* Action toolbar card */}
+   <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE4E2] bg-white p-3 shadow-[0_2px_10px_rgba(16,52,59,0.04)] print:hidden sm:flex-row sm:items-center sm:justify-between sm:px-4">
+     <div className="flex flex-wrap gap-2">
+       <button disabled={busy} onClick={()=>void downloadPdf()} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0F766E] hover:shadow-[0_6px_14px_rgba(13,148,136,0.26)] active:scale-[0.98] disabled:opacity-50">
+         <Download className="h-3.5 w-3.5" /> Download PDF
+       </button>
+       <button disabled={busy} onClick={()=>void downloadImage()} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#CBE7E3] bg-[#F2FAF9] px-4 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#E6F7F5] disabled:opacity-50">
+         <ImageIcon className="h-3.5 w-3.5" /> Download Image
+       </button>
+       <button disabled={busy} onClick={()=>void shareImage()} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE4E2] bg-white px-4 py-2 text-xs font-semibold text-[#102A2E] transition hover:border-[#0D9488] hover:bg-[#F8FAFA] disabled:opacity-50">
+         <Share2 className="h-3.5 w-3.5" /> {busy?"Preparing…":"Share Image"}
+       </button>
+       <button disabled={busy} onClick={()=>window.print()} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE4E2] bg-white px-4 py-2 text-xs font-semibold text-[#102A2E] transition hover:border-[#0D9488] hover:bg-[#F8FAFA] disabled:opacity-50">
+         <Printer className="h-3.5 w-3.5" /> Print
+       </button>
+     </div>
+     <span className="hidden rounded-full border border-[#DCE4E2] bg-[#F8FAFA] px-3 py-1 text-xs font-semibold text-[#0F766E] tabular-nums sm:inline-flex">
+       {totalQty} pcs · KWD {(invoice.totalFils/1000).toFixed(3)}
+     </span>
+   </div>
 
-     <div data-invoice-summary><div className="py-2 text-center"><h1 className="text-xl font-bold underline">INVOICE</h1></div>
+   {error&&<div className="rounded-2xl border border-amber-200 bg-[#F8F2E8] p-3.5 text-sm text-[#5C4422] print:hidden">{error}</div>}
 
-     <div className="grid gap-3 border-y border-slate-700 py-2 text-sm sm:grid-cols-2">
-       <div><p className="font-bold">Bill To</p><p data-invoice-nowrap>{customer?.name ?? "Customer"}</p>{invoice.subject && <p className="text-xs">Subject: {invoice.subject}</p>}{customer?.phone?.trim() && customer.phone.trim().toLowerCase() !== "not provided" && <p data-invoice-nowrap>Phone: {customer.phone}</p>}{customer?.address?.trim() && customer.address.trim().toLowerCase() !== "not provided" && <p className="break-words">{customer.address}</p>}</div>
-       <div className="sm:text-right"><p data-invoice-nowrap>Invoice Date: {date(invoice.issuedAt)}</p><p data-invoice-nowrap>Invoice No: {invoice.invoiceNo}</p>{invoice.modelNo&&<p data-invoice-nowrap>Model No: {invoice.modelNo}</p>}</div>
-     </div></div>
+   {/* Pocket Sheet preview frame around printable invoice paper */}
+   <div className="rounded-2xl border border-[#DCE4E2] bg-[#E5ECEB] p-2.5 shadow-sm pocket-pop print:animate-none print:rounded-none print:border-0 print:bg-transparent print:p-0 print:shadow-none sm:p-4">
+     <div className="mb-2.5 flex items-center justify-between gap-2 px-1 print:hidden">
+       <div>
+         <p className="text-[11px] font-bold uppercase tracking-wider text-[#5C7377]">Customer Bill</p>
+         <p className="text-sm font-bold text-[#102A2E]">Ready to Print / Share</p>
+       </div>
+       <span className="rounded-full border border-[#DCE4E2] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">A4 Format</span>
+     </div>
 
-     <div data-invoice-table-wrap className="mt-2 overflow-x-auto border border-slate-700">
-       <table data-invoice-table className="w-full min-w-[640px] table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
-        <colgroup>{columnWidths.map((width,index)=><col key={index} style={{width}}/>)}</colgroup>
-        <thead>
-          <tr className="bg-slate-50">
-            <th className="break-words border border-slate-700 p-1.5 align-middle">Image</th>
-            {showOrderDate&&<th className="break-words border border-slate-700 p-1.5 align-middle">Order Date &amp; Time</th>}
-            {showOrderDetails&&<th className="break-words border border-slate-700 p-1.5 align-middle">Order Details</th>}
-            <th className="break-words border border-slate-700 p-1.5 align-middle">Size</th>
-            <th className="border border-slate-700 p-1.5 align-middle">Quantity</th>
-            <th className="break-words border border-slate-700 p-1.5 align-middle">Rate Per Piece<br/>(K.D.)</th>
-            <th className="break-words border border-slate-700 p-1.5 align-middle">Total</th>
-          </tr>
-        </thead>
-        <tbody>{invoice.lines.map((line,index)=>{
-          const groupKey=invoiceImageGroupKey(line);
-          const firstImageRow=index===0||invoiceImageGroupKey(invoice.lines[index-1])!==groupKey;
-          const nextGroupOffset=firstImageRow?invoice.lines.slice(index).findIndex((item,offset)=>offset>0&&invoiceImageGroupKey(item)!==groupKey):0;
-          const rowSpan=firstImageRow?(nextGroupOffset===-1?invoice.lines.length-index:nextGroupOffset):1;
-          const groupImagePath=firstImageRow?invoice.lines.slice(index,index+rowSpan).find(item=>item.imagePath)?.imagePath:null;
-          return <tr key={line.id} className="align-middle">
-            {firstImageRow&&<td rowSpan={rowSpan} className="border border-slate-700 p-1 text-center align-middle">{groupImagePath?<img data-invoice-design-image src={resolveMediaUrl(groupImagePath)} className="mx-auto h-32 w-full max-w-full object-contain" alt="Design"/>:"—"}</td>}
-            {showOrderDate&&<td className="break-words border border-slate-700 p-1.5 text-center text-[11px] align-middle">{line.orderDate?new Date(line.orderDate).toLocaleString("en-GB"):"—"}</td>}
-            {showOrderDetails&&firstImageRow&&<td rowSpan={rowSpan} className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.description.replace(/\s*·\s*/g," ").trim()}</td>}
-            <td className="break-words border border-slate-700 p-1.5 text-center align-middle">{line.sizeBreakdowns?.map(item => item.size).join(", ") || "—"}</td>
-            <td className="break-words border border-slate-700 p-2 text-center">{line.quantity}</td>
-            <td className="break-words border border-slate-700 p-2 text-center">{(line.unitPriceFils/1000).toFixed(3)}</td>
-            <td className="break-words border border-slate-700 p-1.5 text-right align-middle">{(line.totalFils/1000).toFixed(3)}</td>
-          </tr>;
-        })}</tbody>
-        <tfoot>
-          {hasRawMaterial ? (
-            <tr>
-              <td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {totalQty}</td>
-              <td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">ITEMS SUBTOTAL</td>
-              <td className="border border-slate-700 p-2 text-right font-bold">{(itemsSubtotalFils/1000).toFixed(3)}</td>
+     <article ref={invoiceRef} className="invoice-paper invoice-printable min-w-0 w-full overflow-hidden rounded-xl border border-[#DCE4E2] bg-white p-3 text-slate-900 shadow-md sm:p-5 md:p-6 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+       <div data-invoice-header><InvoiceHeader shop={shop} /></div>
+
+       <div data-invoice-summary><div className="py-2 text-center"><h1 className="text-xl font-bold underline">INVOICE</h1></div>
+
+       <div className="grid gap-3 border-y border-[#1A3A40] py-2.5 text-sm sm:grid-cols-2">
+         <div><p className="font-bold">Bill To</p><p data-invoice-nowrap>{customer?.name ?? "Customer"}</p>{invoice.subject && <p className="text-xs text-slate-600">Subject: {invoice.subject}</p>}{customer?.phone?.trim() && customer.phone.trim().toLowerCase() !== "not provided" && <p data-invoice-nowrap>Phone: {customer.phone}</p>}{customer?.address?.trim() && customer.address.trim().toLowerCase() !== "not provided" && <p className="break-words">{customer.address}</p>}</div>
+         <div className="sm:text-right"><p data-invoice-nowrap>Invoice Date: <strong className="tabular-nums">{date(invoice.issuedAt)}</strong></p><p data-invoice-nowrap>Invoice No: <strong className="tabular-nums">{invoice.invoiceNo}</strong></p>{invoice.modelNo&&<p data-invoice-nowrap>Model No: <strong>{invoice.modelNo}</strong></p>}</div>
+       </div></div>
+
+       <div data-invoice-table-wrap className="mt-2.5 overflow-x-auto border border-[#1A3A40]">
+         <table data-invoice-table className="w-full min-w-[640px] table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
+          <colgroup>{columnWidths.map((width,index)=><col key={index} style={{width}}/>)}</colgroup>
+          <thead>
+            <tr className="bg-[#ECF6F5]">
+              <th className="break-words border border-[#1A3A40] p-1.5 align-middle">Image</th>
+              {showOrderDate&&<th className="break-words border border-[#1A3A40] p-1.5 align-middle">Order Date &amp; Time</th>}
+              {showOrderDetails&&<th className="break-words border border-[#1A3A40] p-1.5 align-middle">Order Details</th>}
+              <th className="break-words border border-[#1A3A40] p-1.5 align-middle">Size</th>
+              <th className="border border-[#1A3A40] p-1.5 align-middle">Quantity</th>
+              <th className="break-words border border-[#1A3A40] p-1.5 align-middle">Rate Per Piece<br/>(K.D.)</th>
+              <th className="break-words border border-[#1A3A40] p-1.5 align-middle">Total</th>
             </tr>
-          ) : (
-            <>
+          </thead>
+          <tbody>{invoice.lines.map((line,index)=>{
+            const groupKey=invoiceImageGroupKey(line);
+            const firstImageRow=index===0||invoiceImageGroupKey(invoice.lines[index-1])!==groupKey;
+            const nextGroupOffset=firstImageRow?invoice.lines.slice(index).findIndex((item,offset)=>offset>0&&invoiceImageGroupKey(item)!==groupKey):0;
+            const rowSpan=firstImageRow?(nextGroupOffset===-1?invoice.lines.length-index:nextGroupOffset):1;
+            const groupImagePath=firstImageRow?invoice.lines.slice(index,index+rowSpan).find(item=>item.imagePath)?.imagePath:null;
+            return <tr key={line.id} className="align-middle">
+              {firstImageRow&&<td rowSpan={rowSpan} className="border border-[#1A3A40] p-1 text-center align-middle">{groupImagePath?<img data-invoice-design-image src={resolveMediaUrl(groupImagePath)} className="mx-auto h-32 w-full max-w-full object-contain" alt="Design"/>:"—"}</td>}
+              {showOrderDate&&<td className="break-words border border-[#1A3A40] p-1.5 text-center text-[11px] align-middle">{line.orderDate?new Date(line.orderDate).toLocaleString("en-GB"):"—"}</td>}
+              {showOrderDetails&&firstImageRow&&<td rowSpan={rowSpan} className="break-words border border-[#1A3A40] p-1.5 text-center align-middle">{line.description.replace(/\s*·\s*/g," ").trim()}</td>}
+              <td className="break-words border border-[#1A3A40] p-1.5 text-center align-middle">{line.sizeBreakdowns?.map(item => item.size).join(", ") || "—"}</td>
+              <td className="break-words border border-[#1A3A40] p-2 text-center tabular-nums">{line.quantity}</td>
+              <td className="break-words border border-[#1A3A40] p-2 text-center tabular-nums">{(line.unitPriceFils/1000).toFixed(3)}</td>
+              <td className="break-words border border-[#1A3A40] p-1.5 text-right align-middle tabular-nums">{(line.totalFils/1000).toFixed(3)}</td>
+            </tr>;
+          })}</tbody>
+          <tfoot>
+            {hasRawMaterial ? (
               <tr>
-                <td colSpan={totalColumns-3} className="border border-slate-700 p-2 font-bold">TOTAL QTY: {totalQty}</td>
-                <td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL</td>
-                <td className="border border-slate-700 p-2 text-right font-bold">{(invoice.totalFils/1000).toFixed(3)}</td>
+                <td colSpan={totalColumns-3} className="border border-[#1A3A40] p-2 font-bold">TOTAL QTY: {totalQty}</td>
+                <td colSpan={2} className="border border-[#1A3A40] p-2 text-right font-bold">ITEMS SUBTOTAL</td>
+                <td className="border border-[#1A3A40] p-2 text-right font-bold tabular-nums">{(itemsSubtotalFils/1000).toFixed(3)}</td>
               </tr>
-              <tr><td colSpan={totalColumns} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{words(invoice.totalFils)}</td></tr>
-            </>
-          )}
-        </tfoot>
-       </table>
-     </div>
+            ) : (
+              <>
+                <tr>
+                  <td colSpan={totalColumns-3} className="border border-[#1A3A40] p-2 font-bold">TOTAL QTY: {totalQty}</td>
+                  <td colSpan={2} className="border border-[#1A3A40] p-2 text-right font-bold">GRAND TOTAL</td>
+                  <td className="border border-[#1A3A40] p-2 text-right font-bold tabular-nums">{(invoice.totalFils/1000).toFixed(3)}</td>
+                </tr>
+                <tr><td colSpan={totalColumns} className="break-words border border-[#1A3A40] p-2 text-center font-bold uppercase">{words(invoice.totalFils)}</td></tr>
+              </>
+            )}
+          </tfoot>
+         </table>
+       </div>
 
-     <div data-invoice-footer>
-       {hasRawMaterial&&(
-         <div className="mt-2 border border-slate-700">
-           <table className="w-full table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
-             <colgroup><col style={{width:"22%"}}/><col style={{width:"60%"}}/><col style={{width:"18%"}}/></colgroup>
-             <thead>
-               <tr className="bg-slate-50">
-                 <th className="border border-slate-700 p-1.5 text-center align-middle">Raw Material</th>
-                 <th className="border border-slate-700 p-1.5 text-left align-middle">Material Details</th>
-                 <th className="border border-slate-700 p-1.5 text-right align-middle">Price<br/>(K.D.)</th>
-               </tr>
-             </thead>
-             <tbody>
-               <tr className="align-middle">
-                 <td className="border border-slate-700 p-1 text-center align-middle">
-                   {invoice.rawMaterialImagePath
-                     ? <img data-invoice-design-image src={resolveMediaUrl(invoice.rawMaterialImagePath)} className="mx-auto h-24 w-full max-w-full object-contain" alt="Raw material"/>
-                     : "—"}
-                 </td>
-                 <td className="whitespace-pre-wrap break-words border border-slate-700 p-2 text-left align-middle font-medium">{rawMaterialDetails || "Raw Material Cost"}</td>
-                 <td className="border border-slate-700 p-2 text-right align-middle tabular-nums">{rawMaterialPriceFils !== null ? (rawMaterialPriceFils/1000).toFixed(3) : "—"}</td>
-               </tr>
-             </tbody>
-             <tfoot>
-               <tr>
-                 <td colSpan={2} className="border border-slate-700 p-2 text-right font-bold">GRAND TOTAL (incl. Raw Material)</td>
-                 <td className="border border-slate-700 p-2 text-right font-bold tabular-nums">{(invoice.totalFils/1000).toFixed(3)}</td>
-               </tr>
-               <tr>
-                 <td colSpan={3} className="break-words border border-slate-700 p-2 text-center font-bold uppercase">{words(invoice.totalFils)}</td>
-               </tr>
-             </tfoot>
-           </table>
-         </div>
-       )}
-       {invoice.notes&&<div className="mt-3 whitespace-pre-wrap break-words border-t border-slate-700 pt-2 text-sm">{invoice.notes}</div>}
-       <div data-invoice-signatures className="mt-6 grid grid-cols-2 gap-8 text-sm"><div className="border-t border-slate-500 pt-2">Receiver's Sign.</div><div className="border-t border-slate-500 pt-2 text-right">Salesman Sign.</div></div>
-     </div>
-   </article>
+       <div data-invoice-footer>
+         {hasRawMaterial&&(
+           <div className="mt-2.5 border border-[#1A3A40]">
+             <table className="w-full table-fixed border-collapse text-[12px] leading-snug sm:text-[13px]">
+               <colgroup><col style={{width:"22%"}}/><col style={{width:"60%"}}/><col style={{width:"18%"}}/></colgroup>
+               <thead>
+                 <tr className="bg-[#ECF6F5]">
+                   <th className="border border-[#1A3A40] p-1.5 text-center align-middle">Raw Material</th>
+                   <th className="border border-[#1A3A40] p-1.5 text-left align-middle">Material Details</th>
+                   <th className="border border-[#1A3A40] p-1.5 text-right align-middle">Price<br/>(K.D.)</th>
+                 </tr>
+               </thead>
+               <tbody>
+                 <tr className="align-middle">
+                   <td className="border border-[#1A3A40] p-1 text-center align-middle">
+                     {invoice.rawMaterialImagePath
+                       ? <img data-invoice-design-image src={resolveMediaUrl(invoice.rawMaterialImagePath)} className="mx-auto h-24 w-full max-w-full object-contain" alt="Raw material"/>
+                       : "—"}
+                   </td>
+                   <td className="whitespace-pre-wrap break-words border border-[#1A3A40] p-2 text-left align-middle font-medium">{rawMaterialDetails || "Raw Material Cost"}</td>
+                   <td className="border border-[#1A3A40] p-2 text-right align-middle tabular-nums">{rawMaterialPriceFils !== null ? (rawMaterialPriceFils/1000).toFixed(3) : "—"}</td>
+                 </tr>
+               </tbody>
+               <tfoot>
+                 <tr>
+                   <td colSpan={2} className="border border-[#1A3A40] p-2 text-right font-bold">GRAND TOTAL (incl. Raw Material)</td>
+                   <td className="border border-[#1A3A40] p-2 text-right font-bold tabular-nums">{(invoice.totalFils/1000).toFixed(3)}</td>
+                 </tr>
+                 <tr>
+                   <td colSpan={3} className="break-words border border-[#1A3A40] p-2 text-center font-bold uppercase">{words(invoice.totalFils)}</td>
+                 </tr>
+               </tfoot>
+             </table>
+           </div>
+         )}
+         {invoice.notes&&<div className="mt-3 whitespace-pre-wrap break-words border-t border-[#1A3A40] pt-2 text-sm">{invoice.notes}</div>}
+         <div data-invoice-signatures className="mt-6 grid grid-cols-2 gap-8 text-sm text-slate-600"><div className="border-t border-slate-500 pt-2">Receiver's Sign.</div><div className="border-t border-slate-500 pt-2 text-right">Salesman Sign.</div></div>
+       </div>
+     </article>
+   </div>
  </div>;
 }
