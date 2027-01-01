@@ -38,6 +38,7 @@ const billSchema = z.object({
   modelNo: z.string().trim().max(100).optional().nullable(),
   notes: z.string().trim().max(2000).optional().nullable(),
   rawMaterialImagePath: z.string().trim().max(1000).optional().nullable(),
+  rawMaterialDetails: z.string().trim().max(500).optional().nullable(),
   rawMaterialPriceFils: z.coerce.number().int().nonnegative().max(1000000000).optional().nullable(),
   lines: z.array(lineSchema).min(1),
 });
@@ -90,6 +91,7 @@ router.post("/", asyncHandler(async (req, res) => {
       modelNo: input.modelNo ?? null,
       notes: input.notes ?? null,
       rawMaterialImagePath: input.rawMaterialImagePath ?? null,
+      rawMaterialDetails: input.rawMaterialDetails?.trim() || null,
       rawMaterialPriceFils,
       totalFils,
       paidAmountFils: 0,
@@ -176,6 +178,7 @@ router.patch("/:id", asyncHandler(async (req, res) => {
       modelNo: input.modelNo ?? null,
       notes: input.notes ?? null,
       rawMaterialImagePath: nextRawMaterialImagePath,
+      rawMaterialDetails: input.rawMaterialDetails?.trim() || null,
       rawMaterialPriceFils,
       totalFils,
       paymentStatus: computePaymentStatus(totalFils, existing.paidAmountFils),

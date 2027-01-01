@@ -215,7 +215,8 @@ export function BillPage(){
  const totalQty=invoice.lines.reduce((s,l)=>s+l.quantity,0);
  const itemsSubtotalFils=invoice.lines.reduce((s,l)=>s+l.totalFils,0);
  const rawMaterialPriceFils=invoice.rawMaterialPriceFils && invoice.rawMaterialPriceFils > 0 ? invoice.rawMaterialPriceFils : null;
- const hasRawMaterial=Boolean(invoice.rawMaterialImagePath || rawMaterialPriceFils !== null);
+ const rawMaterialDetails=invoice.rawMaterialDetails?.trim() || "";
+ const hasRawMaterial=Boolean(invoice.rawMaterialImagePath || rawMaterialDetails || rawMaterialPriceFils !== null);
  const showOrderDate=invoice.lines.some(line=>Boolean(line.orderDate));
  const showOrderDetails=invoice.lines.some(line=>Boolean(line.description.trim()));
  const columnWidths=invoiceColumnWidths(showOrderDate,showOrderDetails);
@@ -303,7 +304,7 @@ export function BillPage(){
              <thead>
                <tr className="bg-slate-50">
                  <th className="border border-slate-700 p-1.5 text-center align-middle">Raw Material</th>
-                 <th className="border border-slate-700 p-1.5 text-left align-middle">Description</th>
+                 <th className="border border-slate-700 p-1.5 text-left align-middle">Material Details</th>
                  <th className="border border-slate-700 p-1.5 text-right align-middle">Price<br/>(K.D.)</th>
                </tr>
              </thead>
@@ -314,7 +315,7 @@ export function BillPage(){
                      ? <img data-invoice-design-image src={resolveMediaUrl(invoice.rawMaterialImagePath)} className="mx-auto h-24 w-full max-w-full object-contain" alt="Raw material"/>
                      : "—"}
                  </td>
-                 <td className="border border-slate-700 p-2 text-left align-middle font-medium">Raw Material Cost</td>
+                 <td className="whitespace-pre-wrap break-words border border-slate-700 p-2 text-left align-middle font-medium">{rawMaterialDetails || "Raw Material Cost"}</td>
                  <td className="border border-slate-700 p-2 text-right align-middle">{rawMaterialPriceFils !== null ? (rawMaterialPriceFils/1000).toFixed(3) : "—"}</td>
                </tr>
              </tbody>

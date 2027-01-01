@@ -117,7 +117,7 @@ export function createPayment(data: { invoiceId?: string; orderId?: string; amou
 export function deletePayment(id: string) { return request<void>("/api/payments/" + id, { method: "DELETE" }); }
 
 
-export type BillPayload = { invoiceNo?: string; issuedAt?: string; shopId: string; customerId: string; subject?: string; modelNo?: string; notes?: string; rawMaterialImagePath?: string | null; rawMaterialPriceFils?: number | null; lines: Array<{ orderId?: string; orderNo?: string; imagePath?: string; description: string; sizeBreakdowns?: Array<{ size: string; quantity: number }>; quantity: number; unitPriceFils: number }> };
+export type BillPayload = { invoiceNo?: string; issuedAt?: string; shopId: string; customerId: string; subject?: string; modelNo?: string; notes?: string; rawMaterialImagePath?: string | null; rawMaterialDetails?: string | null; rawMaterialPriceFils?: number | null; lines: Array<{ orderId?: string; orderNo?: string; imagePath?: string; description: string; sizeBreakdowns?: Array<{ size: string; quantity: number }>; quantity: number; unitPriceFils: number }> };
 export function getBills() { return request<{ data: Invoice[] }>("/api/bills"); }
 export function getBill(id: string) { return request<{ data: Invoice }>("/api/bills/" + id); }
 export function createBill(data: BillPayload) { return request<{ data: Invoice }>("/api/bills", { method: "POST", body: JSON.stringify(data) }); }

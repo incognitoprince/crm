@@ -306,6 +306,7 @@ model Invoice {
   modelNo String?
   modelImagePath String?
   rawMaterialImagePath String?
+  rawMaterialDetails String?
   rawMaterialPriceFils Int?
   totalFils Int @default(0)
   paidAmountFils Int @default(0)
